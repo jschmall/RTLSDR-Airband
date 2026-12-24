@@ -70,7 +70,7 @@ the project stays under that license. This is a reading of the license text, not
 Smaller gaps to close at the same time:
 
 - 14 files written here have a license notice but no copyright line.
-- 8 files first committed here in 2026 name only charlie-foxtrot as the copyright holder. Check where each came from.
+- 9 files first committed here in 2026 name only charlie-foxtrot as the copyright holder. Check where each came from.
   Add a line where it is missing; remove none.
 - `src/CMakeModules/FindRTLSDR.cmake` is from the Iris Project under the GNU LGPL, version 3 or later. It only helps the
   build find a library, but the README's list of bundled code leaves it out.
