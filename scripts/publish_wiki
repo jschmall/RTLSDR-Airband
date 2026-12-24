@@ -59,7 +59,9 @@ if ! $known; then
 fi
 
 "${wiki[@]}" rm -rq .
-git archive "$commit:docs/wiki" | tar -x -C "$tmp/wiki"
+# Not a pipe: if tar closes it early, pipefail stops the script with code 141.
+git archive -o "$tmp/wiki.tar" "$commit:docs/wiki"
+tar -x -f "$tmp/wiki.tar" -C "$tmp/wiki"
 "${wiki[@]}" add -A
 
 if "${wiki[@]}" diff --cached --quiet; then
