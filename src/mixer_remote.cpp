@@ -7,6 +7,7 @@
  * connected/SOCK_STREAM socket) so a sender must share this process's own UID.
  *
  * Copyright (C) 2026 charlie-foxtrot
+ * Copyright (C) 2026 Jared Schmall
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License

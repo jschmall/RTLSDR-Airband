@@ -7,6 +7,8 @@
  * exposure - see CLAUDE.md's Deployment Context). SO_PEERCRED is also checked as cheap
  * defense-in-depth against a misconfigured umask.
  *
+ * Copyright (C) 2026 Jared Schmall
+ *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
  * as published by the Free Software Foundation; either version 2

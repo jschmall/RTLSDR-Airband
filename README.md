@@ -3,6 +3,10 @@
 ![fork version](https://img.shields.io/github/v/tag/jschmall/RTLSDR-Airband?label=this%20fork)
 ![upstream version](https://img.shields.io/github/v/tag/rtl-airband/RTLSDR-Airband?label=upstream)
 
+Based on [RTLSDR-Airband](https://github.com/rtl-airband/RTLSDR-Airband), created by Wong Man Hang and developed by
+Tomasz Lemiech, charlie-foxtrot and many contributors. See [CREDITS.md](CREDITS.md). This version is modified and
+maintained separately by Jared Schmall; the original project does not support it.
+
 ## Fork-Specific Features
 
 This is a personal fork of [`rtl-airband/RTLSDR-Airband`](https://github.com/rtl-airband/RTLSDR-Airband)
@@ -446,6 +450,9 @@ installed to run the pre-commit hooks.
 
 ## Credits and thanks
 
+[CREDITS.md](CREDITS.md) lists the people behind RTLSDR-Airband and the changes made here. The thanks below are from the
+original project:
+
 I hereby express my gratitude to everybody who helped with the development and testing
 of RTLSDR-Airband. Special thanks go to:
 
@@ -457,6 +464,8 @@ of RTLSDR-Airband. Special thanks go to:
 * charlie-foxtrot
 
 ## License
+
+Copyright (C) 2026 Jared Schmall (changes in this repository)
 
 Copyright (C) 2022-2025 charlie-foxtrot
 
@@ -513,3 +522,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 * Copyright (C) 2012 by Steve Markgraf <steve@steve-m.de>
 * Copyright (C) 2015 by Kyle Keen <keenerd@gmail.com>
 * GNU General Public License Version 2
+
+### FindRTLSDR.cmake
+
+* Copyright 2012-2013 The Iris Project Developers
+* GNU Lesser General Public License Version 3 or later. It is used only when building
