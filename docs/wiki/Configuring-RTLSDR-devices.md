@@ -60,10 +60,9 @@ devices:
   transfers. The default is 10. If you use more than three dongles at the same
   time, it can be necessary to decrease this value. This also applies if you get
   errors such as "Failed to submit transfer 12!". **Added by this project**
-  (v7.2.0 and later): if you do not set `buffers`, the total size of the USB
-  buffers stays at 10 x 320000 bytes. With the smaller transfers that
-  `buffer_size` describes, the number of buffers is then more than 10 (25 at
-  1.024 Msps).
+  (v7.2.0 and later): the default keeps the total size of the USB buffers at 10
+  x 320000 bytes. With the smaller transfers that `buffer_size` describes, the
+  number of buffers is then more than 10 (25 at 1.024 Msps).
 * `buffer_size` (integer, optional, **added by this project** in v7.2.0) - The
   size of each USB transfer in bytes. It must be a positive multiple of 512, and
   the maximum is 16777216.

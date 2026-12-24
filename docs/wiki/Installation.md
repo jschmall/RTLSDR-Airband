@@ -349,6 +349,9 @@ docker build -t rtlsdr-airband .
 
 To start the container, refer to [Docker](Running#docker).
 
+This image includes support for RTL-SDR, SoapySDR (with the Airspy driver),
+PulseAudio and NFM. It does not include rdio-scanner uploads.
+
 The build uses the `generic` platform. As a result, the image operates on all
 computers with the same architecture, but it can be slower than a `native`
 build.
