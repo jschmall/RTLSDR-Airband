@@ -94,6 +94,26 @@ when that change was merged. Upstream #580 then added `fdata->freq = &channel->f
 (for its drop counter), also unguarded; it is set to `NULL` for a mixer's channel here, and the
 counter increment checks it. Watch for this on future upstream changes to the function.
 
+**62. Native Broadcastify Calls uploads** (`src/broadcastify_calls.cpp`, new). The output type `broadcastify_calls`
+sends each transmission to Broadcastify Calls. The user guide is [`docs/broadcastify-calls.md`](docs/broadcastify-calls.md).
+- **It is not an option of `file`.** Broadcastify specifies mono MP3 at 22,050 Hz with a constant bit rate, and `file` writes
+  8,000 Hz with a variable bit rate. A separate encoder keeps all other outputs as they are (owner decision).
+- **The encoder exists only during a call.** Each call starts a new one, so no audio goes from one call to the next.
+  `output_t::lame` stays `NULL` and `has_mp3_output` stays `false` for this output.
+- **Two threads.** One registers calls (`POST`), the other sends audio (`PUT`). Broadcastify refuses a call 15 s after its end,
+  so a slow `PUT` must not delay the next `POST`. The queues have a limit of 100 calls and 32 MB each.
+- **The threads start in `init_output()`, not in `main()`.** A channel that `reload_diff` adds can then be the first one with this
+  output. `rdio_scanner` starts its thread only in `main()` and has a problem there (issue 33 in Forgejo).
+- **The monotonic clock ends a call, and the wall clock gives its time.** A clock step does not hold or divide a call.
+- **The start time of a call is the end minus the length of the audio.** The silence in a merged call is not in the audio.
+  Broadcastify calculates the end as start plus length, and uses it for the 15 s limit.
+- **Two calls of one output cannot have the same start second.** Broadcastify identifies a call by slot and start second,
+  and would refuse the second one as a duplicate. The later call gets the next second.
+- **A refused system or slot stops until the settings change.** The key of this list is the system ID with the API key, so a
+  corrected key operates after `reload_diff`, without a restart.
+- Tests: `src/test_broadcastify_calls.cpp` and `system_tests/tests/test_broadcastify_calls.py`, with a local server in place of
+  Broadcastify. Build with `-DBROADCASTIFY_CALLS=OFF` after a change to this code, because the usual builds do not do it.
+
 ### UDP stream output
 
 **2. `sendto` byte-length fix** (`src/udp_stream.cpp`) — `sendto()` was being passed a float

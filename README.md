@@ -23,6 +23,9 @@ input (below), and `v5.3.0` introduced live reconfiguration and `send_tx_tags` s
 - **Native rdio-scanner call uploads** — send completed transmissions straight to a
   [rdio-scanner](https://github.com/chuot/rdio-scanner) server for playback, no external
   script or CSV lookup required.
+- **Native Broadcastify Calls uploads** — the output type `broadcastify_calls` sends each transmission of a
+  channel to [Broadcastify Calls](https://www.broadcastify.com/calls/). It has its own MP3 encoder, so other
+  outputs do not change. See [Broadcastify Calls uploads](docs/broadcastify-calls.md).
 - **Live reconfiguration via a local control socket** — push most config changes to an
   already-running instance without dropping the audio feed for a full restart. See
   [Live Reconfiguration](#live-reconfiguration), below.
@@ -285,7 +288,7 @@ about 15 dB quieter than the default, with a second harmonic at -18.6 dB. Prefer
 
 `rtl_airband -v` prints a second line after the version: `Features: fork control_socket
 device_status ...`. It lists this fork's capabilities, followed by the optional components
-compiled in (`rdio_scanner`, `soapysdr`, `pulseaudio`, `nfm`; `mirisdr` until upstream v7.0.0
+compiled in (`rdio_scanner`, `broadcastify_calls`, `soapysdr`, `pulseaudio`, `nfm`; `mirisdr` until upstream v7.0.0
 removed that driver). `fm_demod` follows `nfm`, since only NFM builds have it. Tools such as
 [rtl-airband-panel](https://github.com/jschmall/rtl-airband-panel) use it to tell this fork
 from a stock build, since both use the same `vN.x` version numbers. Names are only ever added,
@@ -404,6 +407,7 @@ rather than just knowing that it is.
 | `device_ppm_correction` / `device_auto_ppm_residual_ppm` / `device_auto_ppm_adjustment_count` | Per device (label `device`), only for devices with `auto_ppm` configured: the correction currently applied, the further correction auto_ppm estimates is still needed, and how many times it has adjusted. See [Automatic PPM Correction](#automatic-ppm-correction). |
 | `process_cpu_seconds_total` | Cumulative user+system CPU time for this process (standard Prometheus convention — `rate()` this in Grafana to get CPU utilization, correlatable against the buffer/output counters above). |
 | `rdio_scanner_queue_drop_count` / `rdio_scanner_upload_failure_count` | Completed transmissions dropped because the shared upload queue was full, and uploads that failed after exhausting retries. Shared by every `rdio_scanner`-configured output (one upload queue/worker thread process-wide). Requires the `RDIO_SCANNER` build option. |
+| `broadcastify_calls_*_count` | Results of the uploads to Broadcastify Calls. See [the list](docs/broadcastify-calls.md#metrics). |
 
 ### Major / Minor Version Changes:
 
