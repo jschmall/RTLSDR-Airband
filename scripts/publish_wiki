@@ -1,0 +1,78 @@
+#!/bin/bash
+#
+# Publish docs/wiki to the wiki repository.
+#
+# docs/wiki is the source of the wiki. Run this after a change to it is merged:
+#
+#   scripts/publish_wiki            show what would change
+#   scripts/publish_wiki --push     publish it
+#
+# It always publishes origin/main, not the working tree, so text that is not
+# merged cannot reach the wiki. It stops if someone edited the wiki directly
+# after the last publication, because that edit would be lost.
+#
+# WIKI_URL and WIKI_SOURCE_REF override the wiki repository and the source.
+
+set -euo pipefail
+
+push=false
+case "${1:-}" in
+    "") ;;
+    --push) push=true ;;
+    *) echo "usage: $0 [--push]" >&2; exit 2 ;;
+esac
+
+cd "$(git rev-parse --show-toplevel)"
+
+ref="${WIKI_SOURCE_REF:-origin/main}"
+origin="$(git remote get-url origin)"
+url="${WIKI_URL:-${origin%.git}.wiki.git}"
+
+if [[ "$ref" == origin/* ]]; then
+    git fetch -q origin "${ref#origin/}"
+fi
+commit="$(git rev-parse --verify "$ref^{commit}")"
+if ! git cat-file -e "$commit:docs/wiki/Home.md" 2>/dev/null; then
+    echo "error: $ref has no docs/wiki/Home.md" >&2
+    exit 1
+fi
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+git clone -q "$url" "$tmp/wiki"
+wiki=(git -C "$tmp/wiki")
+
+# The wiki must still hold a version of docs/wiki that is in the history of
+# the source. If it does not, it has an edit that docs/wiki does not have.
+live="$("${wiki[@]}" rev-parse 'HEAD^{tree}')"
+known=false
+while read -r c; do
+    if [[ "$(git rev-parse -q --verify "$c:docs/wiki" || true)" == "$live" ]]; then
+        known=true
+        break
+    fi
+done < <(git log --format=%H "$commit" -- docs/wiki)
+if ! $known; then
+    echo "error: the wiki has an edit that is not in docs/wiki. Copy it to docs/wiki first." >&2
+    echo "Last wiki commit: $("${wiki[@]}" log -1 --format='%h %an: %s')" >&2
+    exit 1
+fi
+
+"${wiki[@]}" rm -rq .
+git archive "$commit:docs/wiki" | tar -x -C "$tmp/wiki"
+"${wiki[@]}" add -A
+
+if "${wiki[@]}" diff --cached --quiet; then
+    echo "The wiki is up to date."
+    exit 0
+fi
+
+"${wiki[@]}" --no-pager diff --cached --stat
+if ! $push; then
+    echo "Nothing is published. Add --push to publish."
+    exit 0
+fi
+
+"${wiki[@]}" commit -q -m "Publish docs/wiki from $(git rev-parse --short "$commit")"
+"${wiki[@]}" push -q origin HEAD
+echo "Published to $url"
