@@ -3,6 +3,7 @@
  *
  * Copyright (C) 2022-2023 charlie-foxtrot
  * Copyright (c) 2015-2022 Tomasz Lemiech <szpajder@gmail.com>
+ * Modified by Jared Schmall, 2026-07-30 to 2026-12-23
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License

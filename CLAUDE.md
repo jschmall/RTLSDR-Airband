@@ -58,6 +58,19 @@ PRs to `rtl-airband/RTLSDR-Airband`. Open an issue describing the bug before sen
 The `post_write_script` / `min_rx_seconds` features originated with `yegors`; credit accordingly
 if they are ever proposed upstream.
 
+## Credit and License
+
+Credit to the original project is permanent (owner rule).
+
+- Never remove or shorten upstream credit, copyright lines or git history. Add new lines beside them.
+- `CREDITS.md` and the top of the README credit the original project. Add new contributors and new bundled code to
+  `CREDITS.md`.
+- A file that came from upstream carries `Modified by <name>, <first date> to <last date>` below its copyright lines
+  (GPL section 2a). Update the last date when you change the file, and add the line the first time you change one. For a
+  file without a copyright line, put it in a comment at the top.
+- A new source file gets the GPL notice with a copyright line for its author.
+- The license stays GNU GPL, version 2 or any later version.
+
 ## Working Norms
 
 - **Never commit directly to `main`.** Check `git branch --show-current` before committing; if it is `main`, create a branch first. All changes reach `main` through a pull request. Name branches `<prefix>/<short_description>`, where the prefix is the contributor's GitHub username or a category such as `dev` or `fix` (e.g. `dev/drop_macos14_ci`).

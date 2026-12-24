@@ -2,6 +2,7 @@
  * test_output.cpp
  *
  * Copyright (C) 2023 charlie-foxtrot
+ * Modified by Jared Schmall, 2026-07-30 to 2026-12-23
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License

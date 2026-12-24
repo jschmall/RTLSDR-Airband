@@ -3,6 +3,7 @@
  *  RTLSDR-specific declarations
  *
  *  Copyright (c) 2015-2021 Tomasz Lemiech <szpajder@gmail.com>
+ * Modified by Jared Schmall, 2026-08-06 to 2026-12-23
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License

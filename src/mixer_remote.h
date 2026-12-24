@@ -3,6 +3,7 @@
  * Cross-instance mixer input: send-side socket I/O and receive-side listener
  *
  * Copyright (C) 2026 charlie-foxtrot
+ * Copyright (C) 2026 Jared Schmall
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
