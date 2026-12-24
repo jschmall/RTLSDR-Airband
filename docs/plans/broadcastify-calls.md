@@ -37,63 +37,84 @@ The spec tells new recorders to use this form-field style, and to ask support to
 
 | Topic | Broadcastify | Fork today | Plan |
 |---|---|---|---|
-| MP3 format | Mono, 22,050 Hz, **constant** bit rate, 16 or 32 kb/s | 8,000 Hz, **variable** bit rate (`airlame_init()`, `MP3_RATE`) | Encoder profile per output, see below |
+| MP3 format | Mono, 22,050 Hz, **constant** bit rate, 16 or 32 kb/s | 8,000 Hz, **variable** bit rate (`airlame_init()`, `MP3_RATE`) | A separate output with its own encoder, see below |
 | Deadline | The call's end must be within **15 s** of Broadcastify's clock when the `POST` arrives | The rdio-scanner queue has no age limit, and one worker does everything in order | Separate queues for `POST` and `PUT`, and a local age check |
-| Length | `ts + callDuration` is the call's end | Silence between transmissions merged into one file is not written, so the audio is shorter than open-to-close time | Count the encoded samples; `ts` = last write minus audio length |
+| Length | `ts + callDuration` is the call's end | `split_on_transmission` does not write the silence between transmissions merged into one file, so the audio is shorter than open-to-close time | Same behavior; count the encoded samples; `ts` = last audio minus audio length |
 | Answers | Errors arrive with HTTP `200`; the body decides | `rdio_scanner` checks only the HTTP status | Parse the body and classify it |
 
 ## Design
 
 ### Configuration
 
-A nested group on a `file` output, like `rdio_scanner`:
+A new output type, separate from `file`:
 
 ```
 {
-  type = "file";
-  directory = "/recordings";
-  filename_template = "fire_dispatch";
-  split_on_transmission = true;
-  broadcastify_calls: {
-    system_id = 1234;
-    api_key = "...";
-    slot = 2;
-    # bitrate = 32;                # 16 or 32
-    # post_timeout_ms = 5000;      # registering the call
-    # put_timeout_ms = 30000;      # sending the audio
-    # endpoint = "https://api.broadcastify.com/call-upload";   # for tests
-  };
+  type = "broadcastify_calls";
+  system_id = 1234;
+  api_key = "...";
+  slot = 2;
+  # bitrate = 32;                # 16 or 32
+  # min_call_seconds = 0;        # drop shorter calls
+  # max_call_seconds = 600;      # split longer calls
+  # max_idle_seconds = 0.5;      # silence that ends a call
+  # post_timeout_ms = 5000;      # registering the call
+  # put_timeout_ms = 30000;      # sending the audio
+  # endpoint = "https://api.broadcastify.com/call-upload";   # for tests
 }
 ```
+
+A channel can have this output beside any `file`, `icecast` or other output. Those keep the settings that the user
+gave them.
 
 The parser rejects:
 
 - a missing or non-positive `system_id` or `slot`, or an empty `api_key`
-- an output without `split_on_transmission`, and mixers (they cannot split)
+- mixers: a mixed stream has no single frequency or slot
 - `R_SCAN` channels: one slot cannot stand for several frequencies (see "Later")
-- `split_max_idle_time` above 5 s: the file would close too late for the 15 s limit
-- `rdio_scanner.delete_after_upload = true` on the same output: it could delete the file before Broadcastify has it
-
-`min_rx_seconds` and `split_tx_drop_shorter_than` keep working: a dropped file is never uploaded. The wiki will
-recommend a `split_max_file_time` well below the 3,600 s default, so that a stuck carrier does not become an
-hour-long call.
+- `max_idle_seconds` above 5: the call would end too late for the 15 s limit
 
 ### Audio
 
-Each `file` output already has its own LAME encoder. An output with `broadcastify_calls` gets the 22,050 Hz constant
-bit rate profile; every other output keeps the current one. The saved file is then the uploaded file: no second
-encoder, no transcoding, no quality loss.
+The format is fixed to what Broadcastify asks for: mono, 22,050 Hz, constant bit rate. Only the bit rate (16 or 32)
+can be set. The output has its own LAME encoder, as every `file` and `icecast` output already does, so no other
+output changes.
 
-The side effect is that the local file, and an rdio-scanner upload of the same output, also use the new format.
-At 32 kb/s that is 4 kB per second of audio. Someone who wants the old local format adds a second `file` output.
+The call is encoded into memory while it is received, then handed to the upload queue. Nothing is written to disk.
+A user who also wants a local recording adds a `file` output, in any format that the fork supports.
 
-These outputs also ignore `append`: appending inserts marker tones made with the other profile.
+The rules for when a call ends are the same as for `split_on_transmission`, and use the same helper functions.
+
+#### Cost of the extra encoder
+
+Measured with the installed LAME 3.100 library and the encoder settings above (16 kHz input, quality 7), on one core
+of a Xeon E3-1275 v3, with 60 s of synthetic speech-like audio. `rtl_airband` itself was not built or run.
+
+| | Extra per Calls output | Source |
+|---|---|---|
+| CPU while the channel transmits | 0.28 % of one core at 32 kb/s, 0.26 % at 16 kb/s | Measured |
+| CPU while the channel is quiet | About 0: silence is not encoded | From the code |
+| Memory, encoder | About 0.4 MB | Measured |
+| Memory, audio | 4 kB per second of call at 32 kb/s; 2.4 MB for a 10-minute call | Calculated |
+| Disk | None | Design |
+| Upload traffic | 32 kb/s of audio, only for transmissions, plus small request overhead | Calculated |
+
+For comparison, today's encoder settings take 0.09 % of a core in the same test. Examples, calculated from these figures:
+
+| Calls outputs | All transmitting at once | Transmitting 10 % of the time | Encoder memory |
+|---|---|---|---|
+| 10 | 2.8 % of one core | 0.3 % | 4 MB |
+| 50 | 14 % of one core | 1.4 % | 19 MB |
+
+The upload workers add two mostly idle threads and libcurl's TLS buffers per process. That was not measured. Step 5
+checks the real totals.
 
 ### Upload path
 
 New file `src/broadcastify_calls.cpp`, with the queue pattern of `src/rdio_scanner.cpp`:
 
-- The output thread only enqueues a copy of the job, in `close_file()`. It never waits for the network.
+- The output thread only hands over the finished call. It never waits for the network.
+- The queues are bounded by number of calls and by bytes, because the audio is in memory.
 - One worker registers calls (`POST`). A second worker sends audio (`PUT`). A slow audio upload therefore cannot
   make the next call miss its 15 s window.
 - Before each `POST`, a job whose end is more than 15 s old is dropped and counted.
@@ -101,7 +122,7 @@ New file `src/broadcastify_calls.cpp`, with the queue pattern of `src/rdio_scann
 - `PUT`: retried to the same URL while it is valid, never with a new `POST`. Broadcastify's
   [Trunk Recorder plugin](https://github.com/TrunkRecorder/trunk-plugin-broadcastify) does the same.
 - Shutdown interrupts transfers and backoff, as `rdio_scanner` does.
-- Local files are never deleted by this feature.
+- A call that is not delivered is lost to Broadcastify: after 15 s it would be refused anyway.
 
 | Answer | Action |
 |---|---|
@@ -118,7 +139,7 @@ At startup, a `test=1` request per `system_id` checks the credentials and logs t
 ### Live reconfiguration
 
 A channel added through the control socket must upload, too. The workers therefore start on demand, not only in
-`main()`. `free_output_data()` frees the new config struct.
+`main()`. `free_output_data()` frees the new output data, including a call in progress.
 
 ### Metrics
 
@@ -138,10 +159,10 @@ Each phase is one or more small commits on this branch.
 |---|---|---|
 | 0. Plan | This document | Owner agrees with the plan |
 | 1. Pure logic | Form fields, answer classifier, timing and age checks, with unit tests written first | Unit tests cover every answer in the spec |
-| 2. Config and audio | Config group, validation, encoder profile, CMake option, `Features:` | A test file is mono, 22,050 Hz, constant bit rate; other outputs are unchanged |
+| 2. Config and audio | Output type, validation, encoder, CMake option, `Features:` | A captured call is mono, 22,050 Hz, constant bit rate; other outputs are unchanged |
 | 3. Upload | Two workers, retries, shutdown, credential check, metrics, live-added channels | System tests pass against a fake server |
 | 4. Documentation | README, `FORK-DELTA.md` item 62, wiki text; remove this file | A reader can configure it from the wiki alone |
-| 5. Trial | One low-priority SDR instance with the real node, then the others one at a time | Calls play on Broadcastify, with no skew rejections for several days |
+| 5. Trial | One low-priority SDR instance with the real node, then the others one at a time | Calls play on Broadcastify, with no skew rejections for several days, and CPU and memory match the estimate |
 
 Phases 1 to 3 need a working build machine to verify. Writing can start before that, but nothing is marked done
 until it is built and tested.
@@ -168,13 +189,12 @@ CI has not run on this fork, so local builds and tests are the real check.
 - **Clock:** more than 15 s of error rejects every call. The SDR host needs working NTP.
 - **Approval:** `RTLSDR-Airband` is not on Broadcastify's list of supported recorders. The node needs the "Generic"
   style; a node set up for another recorder expects other fields.
-- **Production:** the new code runs in processes that carry live feeds. With no `broadcastify_calls` group in the
-  config, no worker starts and no encoder changes.
+- **Production:** the new code runs in processes that carry live feeds. With no `broadcastify_calls` output in the
+  config, no worker and no extra encoder starts.
 
-## Decisions for the owner
+## Decisions made
 
-1. **Local file format.** Recommended: one file in Broadcastify's format. Alternative: a second encoder for uploads
-   only, which keeps today's local format but costs CPU and code.
-2. **Node.** Is there already a Calls node for these channels? If not, apply at
-   <https://www.broadcastify.com/apply/calls>, and ask <support@broadcastify.com> to set it to "Generic".
-   This is needed only for the trial in phase 5.
+1. **Audio format** (owner, 2026-12-23): calls always use Broadcastify's format. Other outputs keep the user's
+   settings. This is why Calls is a separate output type with its own encoder.
+2. **Node** (owner, 2026-12-23): the owner has a node and requests one with the "Generic" upload style. The trial in
+   phase 5 needs it.
