@@ -1,7 +1,6 @@
-If you experiment a lot with your radios and RTLSDR-Airband, you probably have
-many config files (like me) and you play with settings very often, adding or
-removing devices, channels or outputs. As an example, let's say you have a
-config file with two devices:
+If you do many tests with your devices, you possibly have many configuration
+files, and you frequently add or remove devices, channels or outputs. For
+example, this configuration file has two devices:
 
 ```text
 devices:
@@ -28,16 +27,14 @@ devices:
 );
 ```
 
-Now let's assume you want to run the program with this configuration, but you
-have the second dongle currently connected to another computer and being used
-for another purpose, so you want RTLSDR-Airband to use the first device only.
-But if you just start it with the above config file, it will exit with a fatal
-error, because it won't find the second device.
+In this example, the second dongle is now connected to a different computer. You
+want RTLSDR-Airband to use only the first dongle. But if you start it with this
+configuration file, it stops with a fatal error, because it cannot find the
+second dongle.
 
-So you have to get rid of the missing device configuration section - either
-delete it or comment it out. This is tedious and unnecessary, especially if the
-modification is temporary. Fortunately there is simpler way - put `disable =
-true` option inside the second device section:
+You can delete the section of the second dongle, or make it a comment. But
+there is an easier procedure, which is better for a temporary change. Put the
+setting `disable = true` in the section of the second dongle:
 
 ```text
 devices:
@@ -65,16 +62,17 @@ devices:
 );
 ```
 
-This causes the second device section to be ignored, as if it didn't exist.
-Simple as that.
+RTLSDR-Airband now ignores the second device section, as if it is not in the file.
 
-To bring the section back to use, just switch `disable` to `false` or delete
-the option altogether.
+To use the section again, change `disable` to `false`, or delete the setting.
 
-Channels, outputs, and mixers can be disabled in the same way. Here is a 
-config with one device having two channels. The second channel with frequency 
-119.6 MHz isdisabled, so only the first one will work. It has two outputs, but 
-the file output is disabled and only pulse output will be used.
+You can disable channels, outputs and mixers in the same way. The subsequent
+example has one device with two channels:
+
+* The second channel, with the frequency 119.6 MHz, is disabled. Only the first
+  channel operates.
+* The first channel has two outputs. The file output is disabled, so
+  RTLSDR-Airband uses only the `pulse` output.
 
 ```text
 devices:
@@ -119,10 +117,13 @@ devices:
 });
 ```
 
-Note that:
+Obey these rules:
 
-* there must be at least one non-disabled device in the configuration file,
-* each non-disabled device must have at least one non-disabled channel,
-* each non-disabled channel must have at least one non-disabled output.
+* The configuration file must have a minimum of one device that is not disabled.
+* Each device that is not disabled must have a minimum of one channel that is not
+  disabled.
+* Each channel that is not disabled must have a minimum of one output that is not
+  disabled.
 
-or to put it shorter: you can't disable everything at once in any section. This will cause an error on program start.
+If you disable all the items in a list, the program shows an error when it
+starts.

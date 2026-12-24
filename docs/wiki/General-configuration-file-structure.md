@@ -1,6 +1,6 @@
-Here is a RTLSDR-Airband's config file structure shown on a real example, taken
-from `config/basic_multichannel.conf` file, which is also installed as a
-default configuration file.
+This page shows the structure of the configuration file. The example comes from
+the file `config/basic_multichannel.conf`. The installation also copies this file
+as the default configuration file.
 
 ```text
 fft_size = 512;
@@ -49,31 +49,31 @@ devices: (
 );
 ```
 
-A few things to note:
+The example has these parts:
 
-* First, there are global settings, which are outside of all groups and lists
-  (`fft_size` in this case).
-* The remaining part of the file is a list named `devices`. Every element of
-  this list is a group of settings related to a particular SDR receiver. So if
-  you are running RTLSDR-Airband with, say, two RTLSDR dongles and an Airspy,
-  you will have three groups here. The above example contains a single device
-  for simplicity's sake.
-* Each device has a few scalar options which configure the hardware - receiver
-  type, center frequency, gain, maybe others. Then comes a list named
-  `channels`.
-* Every element of the `channels` list is a group of settings related to a
-  particular channel which is to be received and demodulated on this device.
-  First there are scalar settings of the channel - in this case, its frequency.
-  Then comes the `outputs` list.
-* Every element of the `outputs` list is a group of settings related to a
-  particular destination where the audio from this channel is to be routed to.
-  The most important parameter is `type` - in this case, `icecast`. The
-  remaining settings depend on the type. For a file output you need to set the
-  directory where the files are to be stored and the file name prefix. For
-  icecast output, you need to put server settings here, like host name, port,
-  user name and password.
+* The global settings are first. They are not in a list or a section. The example
+  has one global setting, `fft_size`.
+* The remaining part of the file is a list with the name `devices`. Each element
+  of this list is a section with the settings of one device. If you use two
+  RTL-SDR dongles and an Airspy, the list has three sections. The example has
+  only one device, to keep it simple.
+* Each device section starts with some scalar settings for the hardware. Examples
+  are the type of the device, the center frequency and the gain. After them comes
+  a list with the name `channels`.
+* Each element of the `channels` list is a section with the settings of one
+  channel. The device receives this channel, and RTLSDR-Airband demodulates it.
+  The scalar settings of the channel are first. In the example, this is only its
+  frequency. After them comes the `outputs` list.
+* Each element of the `outputs` list is a section with the settings of one
+  output. An output is a location to which RTLSDR-Airband sends the audio of the
+  channel. The most important setting is `type`, which is `icecast` in the
+  example. The other settings are different for each type:
+  * For a file output, set the directory for the files and the start of the file
+    name.
+  * For an Icecast output, set the data of the server: the host name, the port,
+    the user name and the password.
 
-Putting it all together in a more general form:
+This is the general structure:
 
 ```text
 # global settings
@@ -116,26 +116,25 @@ devices: (
 
 ## Specifying frequency values
 
-Several configuration parameters specify a frequency (ie. number of cycles per
-second). There are two such parameters in the above example - `centerfreq` and
-`freq`. Their values can be given in three formats:
+Some settings have a frequency as their value (the number of cycles in one
+second). The example on this page has two of them, `centerfreq` and `freq`. You
+can write the value in three formats:
 
-* As an integer number, which assumes the value is in Hertz:
+* An integer. The value is in hertz:
 
 ```text
 freq = 121500000;
 ```
 
-* As a floating point number, which means the value is in Megahertz:
+* A floating point number. The value is in megahertz:
 
 ```text
 freq = 121.5;
 ```
 
-* As a string containing a floating point number and a multiplier-denoting
-  letter (case insensitive). Supported multipliers: k/K = 1000, m/M = 1000000,
-  g/G = 1000000000. If the letter is ommitted, the multiplier is 0, ie. the
-  value is assumed to be in Hertz:
+* A string that contains a floating point number and a letter for the multiplier.
+  The multipliers are k or K (1000), m or M (1000000), and g or G (1000000000).
+  If there is no letter, the value is in hertz:
 
 ```text
 freq = "121.5M";
@@ -144,10 +143,10 @@ freq = "0.1215G";
 freq = "121500000";
 ```
 
-All of the above examples specify the same frequency - 121500000 Hz. You can
-choose whichever format you find the most convenient.
+All these examples give the same frequency, 121500000 Hz. Use the format that you
+prefer.
 
-Now head on to the details:
+Next, read the pages for the parts of your configuration:
 
 * Configuring devices
   * [[RTLSDR|Configuring RTLSDR devices]]
@@ -156,4 +155,3 @@ Now head on to the details:
 * Configuring channels
   * [[Configuring channels for multichannel mode]]
   * [[Configuring channels for scan mode]]
-

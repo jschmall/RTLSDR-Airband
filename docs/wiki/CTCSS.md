@@ -1,11 +1,9 @@
-Continuous Tone-Coded Squelch System (CTCSS) support will only open 
-squelch (pass audio) when the configured tone is present - see
+With the Continuous Tone-Coded Squelch System (CTCSS), the squelch opens only when
+the signal contains the tone that you configured. Refer to
 [Wikipedia](https://en.wikipedia.org/wiki/Continuous_Tone-Coded_Squelch_System).
 
-NOTE: Enabling `ctcss` *does not* filter the tone from the output audio, for
-that enable a `notch` at the same frequency - see [[Notch filter]].
-
-To enable CTCSS, set the `ctcss` channel option to the tone frequency:
+To enable CTCSS, set the `ctcss` setting of the channel to the frequency of the
+tone:
 
 ```text
 devices: ({
@@ -20,9 +18,11 @@ devices: ({
 });
 ```
 
-In scan mode `ctcss` can be provided as either a single value that will apply
-to all frequencies or a list of values.  When providing a list of values, use
-`0.0` for any frequency where `ctcss` should not be enabled:
+**Note:** `ctcss` *does not* remove the tone from the output audio. The `notch`
+setting can remove it. Refer to [[Notch filter]].
+
+In scan mode, `ctcss` can be one value for all frequencies, or a list of values.
+If you use a list, write `0.0` for each frequency that does not use CTCSS:
 
 ```text
 devices: ({

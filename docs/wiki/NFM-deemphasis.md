@@ -1,22 +1,19 @@
-Noise occurs predominantly at the highest audio frequencies within the
-baseband. In NFM mode high frequencies are boosted in the transmitter and
-attenuated by a corresponding amount in the receiver. Attenuating the high
-audio frequencies in the receiver also reduces the high-frequency noise. These
-processes of boosting and then attenuating certain frequencies are known as
-pre-emphasis and de-emphasis, respectively.
+Most noise is at the highest audio frequencies. For this reason, an NFM transmitter
+increases the level of the high frequencies, and the receiver decreases it by the
+same quantity. This also decreases the high-frequency noise. The names of these
+two processes are pre-emphasis and de-emphasis.
 
-The amount of pre-emphasis and de-emphasis used is defined by the time constant
-of a simple RC filter circuit. RTLSDR-Airband performs de-emphasis on NFM
-channels with a default time constant of 200µs. You can tune the time constant
-by modifying the `tau` configuration option.
+The time constant of a simple RC filter circuit gives the quantity of pre-emphasis
+and de-emphasis. The default time constant for NFM channels in RTLSDR-Airband is
+200 µs. To change it, use the `tau` setting.
 
-`tau` is an integer value expressed in microseconds. It can be set:
+`tau` is an integer, in microseconds. You can set it in three locations:
 
-* globally,
-* per device,
-* per channel.
+* In the global settings
+* In a device section
+* In a channel section
 
-If not set, the default value of `200` microseconds will be used.
+If you do not set it, RTLSDR-Airband uses the default value of `200` microseconds.
 
 Example:
 
@@ -62,6 +59,5 @@ devices: ({
 });
 ```
 
-Increasing the value of `tau` causes the signal to be deemphasized more
-aggressively (high frequencies will be attenuated more). Setting `tau` to 0
-disables de-emphasis altogether.
+If you increase `tau`, the filter decreases the level of the high frequencies
+more. If you set `tau` to 0, there is no de-emphasis.

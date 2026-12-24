@@ -1,24 +1,24 @@
-RTLSDR-Airband uses FFT channelizer to extract individual narrowband channels
-from the wideband input signal. The bandwidth of a channel is determined by the
-sampling rate configured on the device, the FFT size and the windowing
-function. One may think that the bandwidth is equal to the width of a single
-FFT bin, but in fact it is at least a couple of times larger than that due to
-spectral leakage of the windowing function (Blackmann-Harris). If there are
-other signals in the neighboring bins, they will bleed into the bin of
-interest, causing interference and/or aliasing. This is usually not a problem
-in VHF airband, because air traffic services avoid using closely spaced
-frequencies in the same area. There are however other communications systems
-(eg. public services), where strong transmissions are close to each other and
-this is where the default channel bandwidth might be too large and cause
-problems.
+RTLSDR-Airband uses an FFT to get the narrowband channels from the wideband input
+signal. Three items control the bandwidth of a channel: the sample rate of the
+device, the FFT size and the window function.
 
-`bandwidth` channel option enables lowpass filter that operates on the
-channelized I/Q signal (before demodulation). The result is twofold:
+The bandwidth of a channel is not equal to the width of one FFT bin. It is a
+minimum of two times larger, because of the spectral leakage of the window
+function (Blackman-Harris). If there are other signals in the adjacent bins, they
+cause interference or aliasing in your channel.
 
-* it rejects interfering signals from neighboring FFT bins
-* it reduces the audio bandwidth and lowers the high-frequency noise (hiss).
+This is usually not a problem in the VHF airband, because air traffic services do
+not use adjacent frequencies in the same area. But in other communication systems,
+for example public services, strong transmissions can be near each other. For
+these systems, the default channel bandwidth can be too large.
 
-The syntax for multichannel and for scan mode is:
+The `bandwidth` setting of a channel enables a lowpass filter. This filter operates
+on the I/Q signal of the channel, before demodulation. It has two effects:
+
+* It rejects interference from adjacent FFT bins.
+* It decreases the audio bandwidth and the high-frequency noise (hiss).
+
+This syntax is for multichannel mode and for scan mode:
 
 ```text
 devices: ({
@@ -32,7 +32,7 @@ devices: ({
 });
 ```
 
-In scan mode there is also second variant:
+In scan mode, you can also use a list:
 
 ```text
 devices: ({
@@ -46,18 +46,16 @@ devices: ({
 });
 ```
 
-`bandwidth` value adheres to the syntax of a
-[[frequency|General configuration file structure#specifying-frequency-values]].
-Setting the value to 0 disables the filter for a particular frequency.
+The value of `bandwidth` is a frequency. Refer to
+[Specifying frequency values](General-configuration-file-structure#specifying-frequency-values).
+If the value is 0, the filter is disabled for that frequency.
 
-**Note:** the filter is centered at 0 Hz and spans from -(f/2) to f/2. So if
-you want the audio to be lowpass-filtered up to 4 kHz, you have to specify
-bandwidth of 8 kHz.
+**Note:** The center of the filter is at 0 Hz, and the filter goes from -(f/2) to
+f/2. For example, to keep audio up to 4 kHz, the value of `bandwidth` must be
+8 kHz.
 
-**Note:** `file` and `icecast` outputs have their own lowpass and highpass
-filters which are enabled by default and perform audio filtering at the MP3
-compression stage. If `bandwidth` is enabled, the signal is effectively
-filtered twice, which might cause overly high attenuation of higher tones.
-Consider disabling output filters in this case. See [[Audio filters in MP3 outputs]]
-for details.
-
+**Note:** The `file` and `icecast` outputs have their own lowpass and highpass
+filters. They are enabled by default, and operate during the MP3 compression. If
+you also set `bandwidth`, there are two filters on the signal, and the level of the
+high tones can become too low. In this case, the output filters are possibly not
+necessary. Refer to [[Audio filters in MP3 outputs]].

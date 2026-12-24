@@ -1,9 +1,8 @@
-This chapter covers non-essential features of the RTLSDR-Airband. If you are
-just starting with your first configuration file, you may skip this chapter for
-now - just read [[Configuration essentials]] and then jump straight to
-[[Running]]. Once you'll get a grip on how the program works, come
-back here to read about some nice features you may find useful.
-  
+These pages describe features that are not necessary for a first configuration.
+If this is your first configuration file, read [[Configuration essentials]] and
+then [[Running]]. When you know how the program operates, come back to this page
+to find more features.
+
 * [[Disabling configuration sections]]
 * [[Changing PID file location]]
 * [[Manual squelch setting]]

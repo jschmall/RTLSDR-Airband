@@ -1,38 +1,37 @@
 ## Multithreaded demodulation
 
-By default, demodulation work for all devices is done in a single thread, which
-is fine in most situations. When using multiple devices (especially with high
-sample rates) this may saturate the CPU core on which the demodulation thread
-is running. This will show up as choppy audio (dropouts). Multithreaded
-demodulation might help in this case.
+By default, one thread demodulates the channels of all devices. This is
+satisfactory for most configurations. But many devices, or devices with high
+sample rates, can use all the capacity of the CPU core on which this thread
+operates. Then there are gaps in the audio. If this occurs, use multithreaded
+demodulation.
 
-To enable it, toggle the `multiple_demod_threads` global boolean option:
+To enable it, set the global setting `multiple_demod_threads`:
 
 ```text
 multiple_demod_threads = true;
 ```
 
-**Note**: This feature is not available when running the program on a Raspberry
-Pi with GPU support enabled (ie. with `PLATFORM=rpiv1` or `rpiv2`) - the
-program will refuse to start and throw an error:
+**Note:** This feature is not available on a Raspberry Pi with GPU support (a
+build with `PLATFORM=rpiv1` or `rpiv2`). The program does not start, and shows
+this error:
 
 ```text
 Using multiple_demod_threads not supported with BCM VideoCore for FFT.
 ```
 
-You have to recompile the program with `PLATFORM=armv7-generic` to make use
-this feature. See [[Installation]] for details.
+To use this feature on a Raspberry Pi, compile the program again with
+`PLATFORM=armv7-generic`. Refer to [[Installation]].
 
 ## Using multiple threads for output
 
-By default, producing output for all channels and all devices is performed in a
-single thread. This is usually fine for 1 or 2 devices. When using more devices
-or many outputs it might be beneficial to split the work into multiple threads.
-To enable this, toggle the `multiple_output_threads` global boolean option:
+By default, one thread makes the output for all channels and all devices. This is
+usually satisfactory for 1 or 2 devices. If you have more devices or many
+outputs, it can be better to divide the work between threads. To enable this, set
+the global setting `multiple_output_threads`:
 
 ```text
-multiple_output_threads = true`
+multiple_output_threads = true;
 ```
 
-This will spawn a separate output thread for each configured device.
-
+RTLSDR-Airband then starts one output thread for each device.

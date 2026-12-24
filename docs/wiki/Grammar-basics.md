@@ -1,5 +1,5 @@
-RTLSDR-Airband's configuration is a bunch of variables and values assigned to
-them:
+The configuration of RTLSDR-Airband is a set of variables. You assign a value to
+each variable:
 
 ```text
 some_integer_variable = 5;
@@ -8,15 +8,17 @@ string_variable = "this is text";
 boolean_variable = true;
 ```
 
-That's all about scalar variables. But there are also compound variables -
-lists and groups. List is an ordered sequence of values of any scalar type,
-enclosed in parentheses:
+These are scalar variables. There are also two types of compound variables, lists
+and groups.
+
+A list is a sequence of values in a specified order. Put it in parentheses:
 
 ```text
 my_list = ( 5, 10, 15, "text" );
 ```
 
-A group is an unordered set of named variables and their values:
+A group is a set of variables, and each variable has a name and a value. The
+order is not important. Put it in braces:
 
 ```text
 my_group: {
@@ -30,22 +32,26 @@ another_group: {
 };
 ```
 
-Lists can contain groups as their elements:
+"Group" is the name that the libconfig library uses. The other pages of this
+manual call a group a **section**, and the variables in it **settings**.
+
+A list can contain groups. The elements of a list, also the groups, have no
+name:
 
 ```text
 a_list_of_groups_and_scalars = (
-  a_scalar = -1;
-  group1: {
+  -1,
+  {
     some_var = 3;
   },
-  group2: {
+  {
     another_var = "hello";
     one_more = 10;
   }
 );
 ```
 
-Groups inside lists can be anonymous, ie. their names might be ommitted:
+This example shows a list with comments in it:
 
 ```text
 a_list_of_groups = (
@@ -63,22 +69,21 @@ a_list_of_groups = (
 );
 ```
 
-This is how hierarchical configuration structure is built. A few things to note:
+A full configuration has groups in lists, and lists in groups. Obey these rules:
 
-* A colon `:` may be used instead of equal sign `=` basically anywhere,
-* There must be a semicolon `;` at the end of each variable assignment (scalar
-  or compound),
-* List elements must be separated with commas,
-* There must be no comma after the last element of the list (ie. before the
-  closing parenthesis),
-* The amount of white spaces and newlines is unimportant.
-* Three types of comments are allowed:
-  * Script-style comments. All text beginning with a ‘#’ character to the end
-  of the line is ignored.
-  * C-style comments. All text, including line breaks, between a starting `/*`
-  sequence and an ending `*/` sequence is ignored.
-  * C++-style comments. All text beginning with a `//` sequence to the end of
-  the line is ignored.
+* You can use a colon `:` as an alternative to the equal sign `=`.
+* Put a semicolon `;` at the end of each assignment of a scalar or a compound
+  variable.
+* Put a comma between the elements of a list.
+* Do not put a comma after the last element of a list, before the closing
+  parenthesis.
+* You can use as many spaces and new lines as you want.
+* You can use three types of comments:
+  * Script-style comments. The program ignores all text from a `#` character to
+    the end of the line.
+  * C-style comments. The program ignores all text between `/*` and `*/`, also
+    if the text has more than one line.
+  * C++-style comments. The program ignores all text from `//` to the end of the
+    line.
 
-Now let's head on to [[General configuration file structure]].
-
+Next, read [[General configuration file structure]].

@@ -1,16 +1,15 @@
-Notch filter is used to eliminate narrowband interference. For example, there
-might be some constant carrier present just to the side of your channel of
-interest, causing constant and annoying beep in the audio. Some communication
-systems use CTCSS tones to isolate multiple talkgroups from each other. CTCSS
-shows up as a constant tone during transmission and its pitch encodes a
-particular talkgroup. Notch filter can be used to eliminate that tone from the
-audio.
+A notch filter removes interference that has a very narrow bandwidth. For example,
+a constant carrier near your channel can cause a constant tone in the audio.
 
-NOTE: If `ctcss` is enabled the `notch` filtering is done *after* squelch processing
-so the output audio is filtered withough impacting squelch.
+You can also use a notch filter to remove CTCSS tones. Some communication systems
+use these tones to isolate talkgroups from each other. During a transmission, the
+tone is constant, and its frequency identifies the talkgroup.
 
-To enable notch filter, set the `notch` channel option to the frequency of the
-interfering tone that you want to cancel out:
+**Note:** If you also use `ctcss`, the notch filter operates *after* the squelch.
+The filter changes the output audio, but it has no effect on the squelch.
+
+To enable the notch filter, set the `notch` setting of the channel to the
+frequency of the tone that you want to remove:
 
 ```text
 devices: ({
@@ -25,9 +24,9 @@ devices: ({
 });
 ```
 
-This should attenuate CTCSS tone at 103.5 Hz.
+This decreases the level of the CTCSS tone at 103.5 Hz.
 
-The same works in scan mode:
+The same setting operates in scan mode:
 
 ```text
 devices: ({
@@ -42,11 +41,10 @@ devices: ({
 });
 ```
 
-This sets the notch filter to 103.5 Hz for all frequencies listed in `freqs`
-option.
+This sets the notch filter to 103.5 Hz for all the frequencies in the `freqs`
+list.
 
-In case you need a different notch frequency for each individual scanned
-frequency, you may set `notch` option to a list of frequencies, like this:
+If each frequency must have a different notch frequency, set `notch` to a list:
 
 ```text
 devices: ({
@@ -61,23 +59,26 @@ devices: ({
 });
 ```
 
-This applies a notch filter of 103.5 Hz to the scanned frequency of 145.35 MHz,
-67.0 Hz to 145.65 MHz and disables the notch filter for 145.85 MHz. The number
-of frequencies in the notch list must be equal to the number of scanned
-frequencies.
+This example has these results:
 
-`notch_q` sets the selectivity of the notch filter. The default is 10.0. The
-higher the value, the more selective (i.e. narrower) the filter is. `notch_q`
-has the same syntax as `notch`, that is, either:
+* For 145.35 MHz, the notch filter is at 103.5 Hz.
+* For 145.65 MHz, the notch filter is at 67.0 Hz.
+* For 145.85 MHz, the notch filter is disabled.
+
+The `notch` list and the `freqs` list must have the same number of elements.
+
+`notch_q` sets the selectivity of the notch filter. The default is 10.0. A higher
+value makes the filter narrower. `notch_q` has the same syntax as `notch`. You can
+use one value:
 
 ```text
 notch_q = 15.0;
 ```
 
-or (in scan mode):
+In scan mode, you can also use a list:
 
 ```text
 notch_q = ( 10.0, 10.0, 15.5 );
 ```
-A value of 0.0 keeps the selectivity for a particular frequency at the default
-value.
+
+If a value in the list is 0.0, that frequency uses the default selectivity.

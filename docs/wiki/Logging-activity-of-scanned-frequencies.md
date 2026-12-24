@@ -1,16 +1,16 @@
-When scan mode is in use, RTLSDR-Airband can optionally write a log message
-whenever there is an activity on any of the scanned frequencies:
+In scan mode, RTLSDR-Airband can write a message to the log when there is activity
+on a frequency:
 
 ```text
 Jan 17 11:25:32 pi rtl_airband[409]: Activity on 123.400 MHz (Tower)
 ```
 
-The label in parentheses comes from the `labels` list configured on the scan channel
-(see [[Configuring channels for scan mode]]). If no `labels` are configured, the
-label field will be empty or show `(null)`.
+The label in parentheses comes from the `labels` list of the channel (refer to
+[[Configuring channels for scan mode]]). If you did not set `labels`, the label is
+empty or `(null)`.
 
-This feature is disabled by default. It can be enabled globally by setting
-`log_scan_activity` configuration parameter to `true`:
+This feature is disabled by default. To enable it, set the global setting
+`log_scan_activity` to `true`:
 
 ```text
 # global parameters go here
@@ -22,6 +22,5 @@ devices: ({
 });
 ```
 
-For the most useful log output, configure a `labels` list on your scan channel so
-each frequency has a meaningful name.
-
+To make the log easier to read, also set the `labels` list, so that each frequency
+has a name.

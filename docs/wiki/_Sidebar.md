@@ -1,9 +1,9 @@
 * [[Overview|Home]]
-  * [[Supported Platforms|Home#supported-platforms]]
-  * [[Features|Home#features]]
+  * [Supported Platforms](Home#supported-platforms)
+  * [Features](Home#features)
 * [[Installation]]
-  * [[Local Build|Installation#local-build]]
-  * [[Docker|Installation#docker]]
+  * [Local Build](Installation#local-build)
+  * [Docker](Installation#docker)
 * [[Configuration essentials]]
   * [[Grammar basics]]
   * [[General configuration file structure]]
@@ -22,7 +22,7 @@
     * [[Audio file|Configuring file outputs]]
     * [[Raw I/Q file|Configuring rawfile outputs]]
     * [[Splitting by transmission|Splitting recordings by transmission]]
-    * [[rdio-scanner uploads (fork)|Configuring rdio-scanner uploads]]
+    * [[rdio-scanner uploads|Configuring rdio-scanner uploads]]
 * [[Configuring optional features]]
   * [[Disabling configuration sections]]
   * [[Changing PID file location]]
@@ -33,24 +33,24 @@
   * [[Notch filter]]
   * [[Limiting channel bandwidth]]
   * [[Icecast metadata updates in scan mode]]
-  * [[Icecast tx tags (fork)|Icecast metadata updates for multichannel mode and mixers]]
+  * [[Icecast tx tags|Icecast metadata updates for multichannel mode and mixers]]
   * [[Logging activity of scanned frequencies]]
   * [[Channel usage statistics]]
   * [[Tweaking sampling rate and FFT size]]
   * [[Mixers|Configuring mixers]]
-    * [[Cross-instance mixer input (fork)|Cross-instance mixer input]]
+    * [[Cross-instance mixer input]]
   * [[Multithreaded operation]]
-* [[Live reconfiguration (fork)|Live reconfiguration via control socket]]
-* [[Device health status (fork)|Device health status]]
-* [[Automatic PPM correction (fork)|Automatic PPM correction]]
+* [[Live reconfiguration|Live reconfiguration via control socket]]
+* [[Device health status]]
+* [[Automatic PPM correction]]
 * [[Running]]
-  * [[Privileges|Running#privileges]]
-  * [[Running in Foreground|Running#running-in-foreground]]
-  * [[Running in Background|Running#running-in-background]]
-  * [[Logging|Running#logging]]
-  * [[Starting at Boot|Running#starting-at-boot]]
-  * [[Docker|Running#docker]]
+  * [Privileges](Running#privileges)
+  * [Running in Foreground](Running#running-in-foreground)
+  * [Running in Background](Running#running-in-background)
+  * [Logging](Running#logging)
+  * [Starting at Boot](Running#starting-at-boot)
+  * [Docker](Running#docker)
 * [[Troubleshooting]]
-* Configuring auxiliary software to work with RTLSDR-Airband
+* Configuring other programs that operate with RTLSDR-Airband
   * [[Setting up your own Icecast server]]
   * [[Configuring PulseAudio server]]
