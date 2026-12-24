@@ -1,6 +1,6 @@
 # Plan: make this an independent project
 
-Status: proposal. Nothing except this file has changed.
+Status: agreed by the owner on 2026-12-23. Step 1 is written. The rest is on hold until the owner says to continue.
 
 This file is the working plan. The last step of the roadmap removes it: the lasting record goes to `README.md`,
 `CREDITS.md`, `CLAUDE.md` and the wiki.
@@ -63,17 +63,17 @@ the project stays under that license. This is a reading of the license text, not
 | Requirement | Today | Plan |
 |---|---|---|
 | Keep notices and ship the license (section 1) | Met. No upstream copyright line was removed | Keep |
-| Changed files say that they were changed, and when (section 2a) | **Not met in the files themselves.** 21 source files from upstream were changed here with no notice. Git history has the details, but a source archive does not | Add a notice with dates to each |
+| Changed files say that they were changed, and when (section 2a) | Was missing. Step 1 adds a dated notice to all 29 changed files that are not documents; `CREDITS.md` and the README cover the documents | Keep the dates current |
 | The whole work stays under the GPL (section 2b) | Met | Keep |
 | Binaries come with their source (section 3) | rtl-airband-panel releases include a source archive | Check it again at the first release after the split |
 
-Smaller gaps to close at the same time:
+Smaller gaps, also closed in step 1:
 
-- 14 files written here have a license notice but no copyright line.
-- 9 files first committed here in 2026 name only charlie-foxtrot as the copyright holder. Check where each came from.
-  Add a line where it is missing; remove none.
+- 14 files written here had a license notice but no copyright line.
+- 9 files written here named only charlie-foxtrot as the copyright holder. Every commit to them is the owner's, so the
+  owner's line is added. The existing line stays.
 - `src/CMakeModules/FindRTLSDR.cmake` is from the Iris Project under the GNU LGPL, version 3 or later. It only helps the
-  build find a library, but the README's list of bundled code leaves it out.
+  build find a library. The README's list of bundled code left it out.
 
 ## Name
 
@@ -100,6 +100,19 @@ Upstream is still active, and its fixes are useful.
 - Keep the `upstream` remote, for fetching only.
 - Code here may move, be renamed or be removed without regard to merge conflicts with upstream. Picks become harder over
   time, and that is accepted.
+
+### Wiki
+
+The wiki stays, with all of upstream's pages and their history, and becomes this project's own manual. It grows from there.
+
+- It already contains every commit of upstream's wiki, plus this project's own pages (checked on 2026-12-23).
+- Upstream's rule that Claude only suggests wiki text and a person makes the edit does not apply here. Claude edits this
+  wiki directly as part of a change.
+- Upstream's own wiki is still never edited from here.
+- The home page credits the original authors, because most of the manual is their work.
+- Pages that describe upstream's downloads or container images change to this project's. Images that load from upstream's
+  wiki load from this one instead; the files are already here.
+- After the split, useful changes to upstream's wiki are taken one at a time, like code.
 
 ### Versions
 
@@ -129,11 +142,13 @@ them. The container workflow would then publish images on each update of `main` 
 Steps 0 to 2 are this pull request. Each later step is its own pull request, except the owner's steps.
 
 - [x] 0. This plan
-- [ ] 1. **Credit and license.** `CREDITS.md`, README opening and license section, change notices, missing copyright lines
+- [x] 1. **Credit and license.** `CREDITS.md`, README opening and license section, change notices,
+      missing copyright lines, credit rules in `CLAUDE.md`. Needs a test build before merge
 - [ ] 2. **Direction.** Rewrite the fork rules in `CLAUDE.md`; label `FORK-DELTA.md` as the record at the split
 - [ ] 3. **Links and help.** Service file, sample configurations, issue templates and build messages point to this project.
       Links that credit upstream or explain history stay
-- [ ] 4. **Wiki.** Make it the manual of this project: install steps, home page, and "fork-only" labels reworded
+- [ ] 4. **Wiki.** Keep the original pages and make it this project's manual: credit on the home page, install steps,
+      images, and "fork-only" labels reworded
 - [ ] 5. **Workflows.** Remove the two that do not apply; decide on the container images
 - [ ] 6. **Release.** Changelog, build and tests, trial on one low-priority SDR. Then the owner creates `v8.0.0`
 - [ ] 7. **GitHub (owner).** Separate the GitHub copy from upstream, see below
@@ -164,6 +179,7 @@ GitHub offers "Leave fork network" in the repository settings, under "Danger Zon
 |---|---|---|
 | Name | Keep RTLSDR-Airband | Owner, 2026-12-23 |
 | Credit to the original project | Always | Owner, 2026-12-23 |
-| Upstream changes | Take useful ones one at a time | Proposed |
-| First independent version | v8.0.0, with no breaking change | Proposed |
-| GitHub copy | Separate it, after steps 1 to 6 | Proposed |
+| Upstream changes | Take useful ones one at a time | Owner, 2026-12-23 |
+| Wiki | Keep the original and add to it; Claude may edit it directly | Owner, 2026-12-23 |
+| First independent version | v8.0.0, with no breaking change | Owner, 2026-12-23 |
+| GitHub copy | Separate it, after steps 1 to 6 | Owner, 2026-12-23 |

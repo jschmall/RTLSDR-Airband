@@ -2,6 +2,7 @@
  * udp_stream.cpp
  *
  * Copyright (C) 2024 charlie-foxtrot
+ * Modified by Jared Schmall, 2026-06-13 to 2026-12-23
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License

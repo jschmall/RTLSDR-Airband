@@ -1,4 +1,5 @@
 #!/bin/bash
+# Modified by Jared Schmall, 2026-07-23 to 2026-12-23
 
 # Fail if any step fails.
 set -eo pipefail

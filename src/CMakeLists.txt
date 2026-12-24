@@ -1,3 +1,5 @@
+# Modified by Jared Schmall, 2026-07-23 to 2026-12-23
+
 include(CheckCXXCompilerFlag)
 include(CheckCXXSymbolExists)
 
