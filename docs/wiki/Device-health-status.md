@@ -1,15 +1,15 @@
-**This is a fork-only feature** (jschmall/RTLSDR-Airband v6.4.0 and later,
-not present in upstream RTLSDR-Airband).
+**Added by this project** (v6.4.0 and later). The original project does not have this feature.
 
-To set up an SDR well you need to know two things: how close its input is to
-clipping (is the gain too high?), and how far off-frequency its oscillator is
-(is `correction` right?). This fork measures both while the program runs and
-reports them through the [[control socket|Live reconfiguration via control socket]] and the [[stats file|Channel usage statistics]].
+To adjust a device correctly, you must know two things:
+
+* How near the input is to clipping. This shows if the gain is too high.
+* The frequency error of the oscillator. This shows if the `correction` is right.
+
+RTLSDR-Airband measures these values during operation. You can read them through the [[control socket|Live reconfiguration via control socket]] and in the [[statistics file|Channel usage statistics]].
 
 ## The `status` command
 
-With `control_socket_path` set, send `{"cmd":"status"}` to get a snapshot of
-every device:
+Set `control_socket_path`, and send `{"cmd":"status"}` to get the data of all devices at that time:
 
 ```text
 $ echo '{"cmd":"status"}' | nc -U /run/rtl_airband/rtl_airband.sock
@@ -22,76 +22,57 @@ $ echo '{"cmd":"status"}' | nc -U /run/rtl_airband/rtl_airband.sock
  "auto_ppm":null}]}
 ```
 
-(Line breaks added; the reply is one line.) It's read-only and changes
-nothing.
+(The reply is one line. The example has line breaks to make it easier to read.) This command only reads data. It does not change the instance.
 
-For each **device** it reports:
+For each **device**, the reply contains:
 
-* its tuning as the driver reports it: `centerfreq`, `sample_rate`, `gain`
-  (the gain the tuner actually took, which may differ from the config value
-  by one step), `correction` and tuner `bandwidth`;
-* `peak_dbfs` and `clipped_samples` (see below);
-* health counters: `buffer_overflows`, `buffer_underruns`, `retune_failures`,
-  `output_overruns`;
-* `auto_ppm`: the [[Automatic PPM correction]] state, or `null` when it isn't
-  configured.
+* `centerfreq`, `sample_rate`, `gain`, `correction` and `bandwidth` (of the tuner), as the driver gives them. The gain can be different from the configuration by one step, because the tuner supports only some values.
+* `peak_dbfs` and `clipped_samples`. Refer to [Clipping](#clipping-peak_dbfs-and-clipped_samples).
+* The health counters: `buffer_overflows`, `buffer_underruns`, `retune_failures` and `output_overruns`.
+* `auto_ppm`: the status of [[Automatic PPM correction]], or `null` if you did not configure it.
 
-For each **channel**: `enabled`, `squelch_open` and, in scan mode, `freq_idx`
-(which frequency is being received). For each of its **frequencies**:
-`noise_dbfs`, `signal_dbfs`, `freq_offset_hz` and `freq_offset_updates`.
+For each **channel**, the reply contains `enabled` and `squelch_open`. In scan mode, it also contains `freq_idx`, which shows the frequency that the device receives at that time. For each **frequency** of the channel, it contains `noise_dbfs`, `signal_dbfs`, `freq_offset_hz` and `freq_offset_updates`.
 
-A value that hasn't been measured yet is `null`. Channels are addressed by
-device and channel position in the config file (both zero-based), like the
-other control socket commands.
+If there is no measurement of a value, the value is `null`. The position of the device and of the channel in the configuration file identifies the channel, as for the other commands of the control socket. The first position is 0.
 
 ## Clipping: `peak_dbfs` and `clipped_samples`
 
-* `peak_dbfs` is the strongest sample the SDR's analog-to-digital converter
-  produced in the last second, relative to its full scale. 0 dBFS means it is
-  clipping; the distance below 0 is your headroom.
-* `clipped_samples` counts samples that hit full scale since the program
-  started. If it keeps climbing, lower the gain.
+* `peak_dbfs` is the strongest sample from the analog-to-digital converter in the last second, relative to its full scale. At 0 dBFS, there is clipping. The difference between the value and 0 is the margin that you have.
+* `clipped_samples` is the number of samples at full scale from the start of the program. If this number continues to increase, decrease the gain.
 
-Clipping distorts every channel on the device, not just the strong one, and
-shows up as [[audio bleeding between channels|Troubleshooting#audio-bleeding-between-channels]].
+Clipping causes distortion on all channels of the device, not only on the strong one. You can hear it as [audio from other channels](Troubleshooting#audio-bleeding-between-channels).
 
 ## Frequency error: `freq_offset_hz`
 
-`freq_offset_hz` is how far the received carrier sits from the frequency in
-your config, in Hz, measured while that channel's squelch is open and
-smoothed over many transmissions. `freq_offset_updates` counts how many
-measurements went into it.
+`freq_offset_hz` is the difference in Hz between the received carrier and the frequency in the configuration. RTLSDR-Airband measures it when the squelch of the channel is open, and calculates an average from many transmissions. `freq_offset_updates` is the number of measurements.
 
-If every channel on a device is off by about the same number of parts per
-million, the device's `correction` is off by that much. To turn Hz into ppm,
-divide by the channel frequency in MHz: -212 Hz at 118.3 MHz is about
--1.8 ppm. If the carriers read low (negative), the dongle tunes high, so
-raise `correction` by that many ppm (round to a whole number).
-[[Automatic PPM correction]] does this for you on RTL-SDR devices.
+If the `correction` of a device is incorrect, all its channels have approximately the same error in parts per million (ppm). To adjust it:
 
-Things to know when reading it:
+1. Divide the error in Hz by the frequency of the channel in MHz. The result is the error in ppm. For example, -212 Hz at 118.3 MHz is approximately -1.8 ppm.
+2. If the error is negative, the dongle tunes too high. Increase `correction` by this number of ppm.
+3. If the error is positive, decrease `correction`.
+4. Use the nearest integer.
 
-* A transmitter can be off its own frequency. Land-mobile base stations are
-  allowed a few ppm, and some airband sites deliberately transmit on an
-  offset carrier (2.5 to 7.5 kHz). Trust what most channels agree on.
-* Digital signals without a carrier (P25 control channels) can read about
-  1 ppm high.
-* A transmitter that never stops needs a [[manual squelch|Manual squelch setting]]
-  setting, or squelch never opens and nothing is measured.
-* It works whether `afc` is on or off.
+[[Automatic PPM correction]] does this automatically for RTL-SDR dongles.
+
+When you read this value, remember:
+
+* A transmitter can also have a frequency error. The regulations permit an error of some ppm for land-mobile base stations. Some airband stations transmit on a different carrier frequency on purpose (an offset of 2.5 to 7.5 kHz). Use the value on which most channels agree.
+* Digital signals without a carrier (P25 control channels) can show approximately 1 ppm too much.
+* If a transmitter never stops, set the [[squelch manually|Manual squelch setting]]. If you do not, the squelch never opens and there is no measurement.
+* The `afc` setting has no effect on this measurement.
 
 ## In the stats file
 
-If `stats_filepath` is set, the same measurements are written for graphing
-over time:
+If you set `stats_filepath`, RTLSDR-Airband also writes these measurements to the statistics file. You can then make graphs of them:
 
 | Metric | Meaning |
 |---|---|
-| `device_peak_dbfs{device}` | `peak_dbfs` above. Omitted until the first one-second window completes. |
-| `device_clipped_sample_count{device}` | `clipped_samples` above. |
-| `channel_freq_offset_hz{freq,label}` | `freq_offset_hz` above. Omitted for a frequency with no transmission yet. |
+| `device_peak_dbfs{device}` | The same as `peak_dbfs`. It is in the file after the first second of operation. |
+| `device_clipped_sample_count{device}` | The same as `clipped_samples`. |
+| `channel_freq_offset_hz{freq,label}` | The same as `freq_offset_hz`. It is not in the file if there was no transmission on this frequency. |
 
-Now you may want to read about:
+You can now read:
 
 * [[Automatic PPM correction]]
 * [[Channel usage statistics]]

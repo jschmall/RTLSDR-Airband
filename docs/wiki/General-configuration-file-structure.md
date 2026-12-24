@@ -1,6 +1,5 @@
 This page shows the structure of the configuration file. The example comes from
-the file `config/basic_multichannel.conf`. The installation also copies this file
-as the default configuration file.
+the file `config/basic_multichannel.conf` in the source tree.
 
 ```text
 fft_size = 512;

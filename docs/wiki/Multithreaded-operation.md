@@ -12,8 +12,7 @@ To enable it, set the global setting `multiple_demod_threads`:
 multiple_demod_threads = true;
 ```
 
-**Note:** This feature is not available on a Raspberry Pi with GPU support (a
-build with `PLATFORM=rpiv1` or `rpiv2`). The program does not start, and shows
+**Note:** This feature is not available on a Raspberry Pi with GPU support (a build with `PLATFORM=rpiv2` or `BCM_VC=ON`). The program does not start, and shows
 this error:
 
 ```text
@@ -21,7 +20,7 @@ Using multiple_demod_threads not supported with BCM VideoCore for FFT.
 ```
 
 To use this feature on a Raspberry Pi, compile the program again with
-`PLATFORM=armv7-generic`. Refer to [[Installation]].
+`PLATFORM=native`, which does not use the GPU. Refer to [[Installation]].
 
 ## Using multiple threads for output
 
