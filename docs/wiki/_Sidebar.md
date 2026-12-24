@@ -23,6 +23,7 @@
     * [[Raw I/Q file|Configuring rawfile outputs]]
     * [[Splitting by transmission|Splitting recordings by transmission]]
     * [[rdio-scanner uploads|Configuring rdio-scanner uploads]]
+    * [[Broadcastify Calls uploads|Configuring Broadcastify Calls uploads]]
 * [[Configuring optional features]]
   * [[Disabling configuration sections]]
   * [[Changing PID file location]]

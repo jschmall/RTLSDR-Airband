@@ -118,7 +118,8 @@ devices: ({
 
 ***
 
-**Note:** The outputs of a mixer cannot be of the type `mixer`.
+**Note:** The outputs of a mixer cannot be of the type `mixer` or
+`broadcastify_calls`.
 
 ***
 

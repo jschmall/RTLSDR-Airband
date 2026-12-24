@@ -25,7 +25,7 @@ input (below), and `v5.3.0` introduced live reconfiguration and `send_tx_tags` s
   script or CSV lookup required.
 - **Native Broadcastify Calls uploads** — the output type `broadcastify_calls` sends each transmission of a
   channel to [Broadcastify Calls](https://www.broadcastify.com/calls/). It has its own MP3 encoder, so other
-  outputs do not change. See [Broadcastify Calls uploads](docs/broadcastify-calls.md).
+  outputs do not change. See [Broadcastify Calls uploads](docs/wiki/Configuring-Broadcastify-Calls-uploads.md).
 - **Live reconfiguration via a local control socket** — push most config changes to an
   already-running instance without dropping the audio feed for a full restart. See
   [Live Reconfiguration](#live-reconfiguration), below.
@@ -407,7 +407,7 @@ rather than just knowing that it is.
 | `device_ppm_correction` / `device_auto_ppm_residual_ppm` / `device_auto_ppm_adjustment_count` | Per device (label `device`), only for devices with `auto_ppm` configured: the correction currently applied, the further correction auto_ppm estimates is still needed, and how many times it has adjusted. See [Automatic PPM Correction](#automatic-ppm-correction). |
 | `process_cpu_seconds_total` | Cumulative user+system CPU time for this process (standard Prometheus convention — `rate()` this in Grafana to get CPU utilization, correlatable against the buffer/output counters above). |
 | `rdio_scanner_queue_drop_count` / `rdio_scanner_upload_failure_count` | Completed transmissions dropped because the shared upload queue was full, and uploads that failed after exhausting retries. Shared by every `rdio_scanner`-configured output (one upload queue/worker thread process-wide). Requires the `RDIO_SCANNER` build option. |
-| `broadcastify_calls_*_count` | Results of the uploads to Broadcastify Calls. See [the list](docs/broadcastify-calls.md#metrics). |
+| `broadcastify_calls_*_count` | Results of the uploads to Broadcastify Calls. See [the list](docs/wiki/Configuring-Broadcastify-Calls-uploads.md#make-sure-that-the-uploads-are-successful). |
 
 ### Major / Minor Version Changes:
 

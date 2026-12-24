@@ -261,6 +261,7 @@ You can now read:
 * [[Device health status]]
 * [[Automatic PPM correction]]
 * [[Configuring rdio-scanner uploads]]
+* [[Configuring Broadcastify Calls uploads]]
 
 As an alternative, continue with:
 

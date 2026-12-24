@@ -95,7 +95,7 @@ when that change was merged. Upstream #580 then added `fdata->freq = &channel->f
 counter increment checks it. Watch for this on future upstream changes to the function.
 
 **62. Native Broadcastify Calls uploads** (`src/broadcastify_calls.cpp`, new). The output type `broadcastify_calls`
-sends each transmission to Broadcastify Calls. The user guide is [`docs/broadcastify-calls.md`](docs/broadcastify-calls.md).
+sends each transmission to Broadcastify Calls. The user guide is [`docs/wiki/Configuring-Broadcastify-Calls-uploads.md`](docs/wiki/Configuring-Broadcastify-Calls-uploads.md).
 - **It is not an option of `file`.** Broadcastify specifies mono MP3 at 22,050 Hz with a constant bit rate, and `file` writes
   8,000 Hz with a variable bit rate. A separate encoder keeps all other outputs as they are (owner decision).
 - **The encoder exists only during a call.** Each call starts a new one, so no audio goes from one call to the next.

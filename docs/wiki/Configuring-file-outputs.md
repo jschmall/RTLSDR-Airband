@@ -144,6 +144,7 @@ You can now read about the other types of output:
 * [[UDP audio stream|Configuring UDP outputs]]
 * [[Raw I/Q file|Configuring rawfile outputs]]
 * [[rdio-scanner uploads|Configuring rdio-scanner uploads]]
+* [[Broadcastify Calls uploads|Configuring Broadcastify Calls uploads]]
 
 As an alternative, continue with:
 
