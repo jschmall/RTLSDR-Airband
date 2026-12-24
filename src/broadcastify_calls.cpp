@@ -707,7 +707,7 @@ std::string broadcastify_calls_printable(const std::string& body, const std::str
             c = ' ';
         }
     }
-    return text;
+    return trim(text);
 }
 
 void broadcastify_calls_global_init() {
