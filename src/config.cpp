@@ -4,7 +4,7 @@
  *
  * Copyright (c) 2015-2021 Tomasz Lemiech <szpajder@gmail.com>
  * Modified by Yegor S (yegors), 2025-06-29
- * Modified by Jared Schmall, 2026-07-23 to 2026-12-23
+ * Modified by Jared Schmall, 2026-07-23 to 2026-12-24
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -30,6 +30,7 @@
 #include <libconfig.h++>
 #include <sstream>
 #include "auto_ppm.h"
+#include "broadcastify_calls.h"
 #include "helper_functions.h"
 #include "input-common.h"   // input_t
 #include "live_reconfig.h"  // compute_channel_bin, compute_channel_dm_dphi
@@ -326,6 +327,51 @@ static int parse_outputs(libconfig::Setting& outs, channel_t* channel, int i, in
                 output_error(i, j, o, parsing_mixers, "stream_id must not be negative");
             }
             rdata->stream_id = (uint32_t)stream_id;
+        } else if (!strcmp(outs[o]["type"], "broadcastify_calls")) {
+#ifdef WITH_BROADCASTIFY_CALLS
+            if (parsing_mixers) {
+                output_error(i, j, o, parsing_mixers, "broadcastify_calls output is not allowed for mixers: a mix has no single frequency or slot");
+            }
+            if (dev_mode == R_SCAN) {
+                output_error(i, j, o, parsing_mixers, "broadcastify_calls is not supported on R_SCAN (scan mode) channels: one slot cannot stand for several frequencies");
+            }
+            libconfig::Setting& bc = outs[o];
+            for (const char* key : {"system_id", "api_key", "slot"}) {
+                if (!bc.exists(key)) {
+                    output_error(i, j, o, parsing_mixers, "broadcastify_calls requires system_id, api_key, and slot");
+                }
+            }
+            broadcastify_calls_data* bdata = new broadcastify_calls_data();
+            channel->outputs[oo].data = bdata;
+            channel->outputs[oo].type = O_BROADCASTIFY_CALLS;
+            broadcastify_calls_config& config = bdata->config;
+            config.system_id = (int)bc["system_id"];
+            config.api_key = (const char*)bc["api_key"];
+            config.slot = (int)bc["slot"];
+            if (bc.exists("bitrate")) {
+                config.bitrate = (int)bc["bitrate"];
+            }
+            if (bc.exists("post_timeout_ms")) {
+                config.post_timeout_ms = (int)bc["post_timeout_ms"];
+            }
+            if (bc.exists("put_timeout_ms")) {
+                config.put_timeout_ms = (int)bc["put_timeout_ms"];
+            }
+            if (bc.exists("endpoint")) {
+                config.endpoint = (const char*)bc["endpoint"];
+            }
+            if (!setting_as_double_or(bc, "min_call_seconds", config.min_call_seconds, &config.min_call_seconds) ||
+                !setting_as_double_or(bc, "max_call_seconds", config.max_call_seconds, &config.max_call_seconds) ||
+                !setting_as_double_or(bc, "max_idle_seconds", config.max_idle_seconds, &config.max_idle_seconds)) {
+                output_error(i, j, o, parsing_mixers, "min_call_seconds, max_call_seconds, and max_idle_seconds must be numbers");
+            }
+            const string config_error = broadcastify_calls_config_error(config);
+            if (!config_error.empty()) {
+                output_error(i, j, o, parsing_mixers, config_error);
+            }
+#else
+            output_error(i, j, o, parsing_mixers, "broadcastify_calls support was not compiled in (build with -DBROADCASTIFY_CALLS=ON)");
+#endif /* WITH_BROADCASTIFY_CALLS */
         } else if (!strncmp(outs[o]["type"], "mixer", 5)) {
             if (parsing_mixers) {  // mixer outputs not allowed for mixers
                 output_error(i, j, o, parsing_mixers, "mixer output is not allowed for mixers");

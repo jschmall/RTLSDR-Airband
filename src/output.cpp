@@ -4,7 +4,7 @@
  *
  * Copyright (c) 2015-2021 Tomasz Lemiech <szpajder@gmail.com>
  * Modified by Yegor S (yegors), 2025-06-29
- * Modified by Jared Schmall, 2026-07-23 to 2026-12-23
+ * Modified by Jared Schmall, 2026-07-23 to 2026-12-24
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -56,6 +56,7 @@
 #include <string>
 #include <thread>
 #include "auto_ppm.h"
+#include "broadcastify_calls.h"
 #include "config.h"
 #include "helper_functions.h"
 #include "input-common.h"
@@ -739,6 +740,17 @@ void process_outputs(channel_t* channel, int cur_scan_freq, const std::string& t
             // channel quiet" from "sender/process gone" if packets keep arriving every tick.
             mixer_remote_send_data* rdata = (mixer_remote_send_data*)(channel->outputs[k].data);
             mixer_remote_send(rdata, channel->waveout, (size_t)WAVE_BATCH, channel->axcindicate != NO_SIGNAL);
+#ifdef WITH_BROADCASTIFY_CALLS
+        } else if (channel->outputs[k].type == O_BROADCASTIFY_CALLS) {
+            broadcastify_calls_batch batch;
+            batch.samples = channel->waveout;
+            batch.len = WAVE_BATCH;
+            batch.has_signal = channel->axcindicate != NO_SIGNAL;
+            batch.frequency = channel->freqlist[channel->freq_idx].frequency;
+            batch.highpass = channel->highpass;
+            batch.lowpass = channel->lowpass;
+            broadcastify_calls_process((broadcastify_calls_data*)channel->outputs[k].data, batch);
+#endif /* WITH_BROADCASTIFY_CALLS */
         } else if (channel->outputs[k].type == O_UDP_STREAM) {
             udp_stream_data* sdata = (udp_stream_data*)channel->outputs[k].data;
 
@@ -784,6 +796,10 @@ void disable_channel_outputs(channel_t* channel, bool permanent) {
         } else if (output->type == O_MIXER_REMOTE) {
             mixer_remote_send_data* rdata = (mixer_remote_send_data*)(output->data);
             mixer_remote_send_shutdown(rdata);
+#ifdef WITH_BROADCASTIFY_CALLS
+        } else if (output->type == O_BROADCASTIFY_CALLS) {
+            broadcastify_calls_close((broadcastify_calls_data*)output->data);
+#endif /* WITH_BROADCASTIFY_CALLS */
         } else if (output->type == O_UDP_STREAM) {
             udp_stream_data* sdata = (udp_stream_data*)output->data;
             udp_stream_shutdown(sdata);
@@ -1564,6 +1580,28 @@ static void output_rdio_scanner_health(FILE* f) {
 }
 #endif /* WITH_RDIO_SCANNER */
 
+#ifdef WITH_BROADCASTIFY_CALLS
+static void output_broadcastify_calls_health(FILE* f) {
+    const broadcastify_calls_counters& stats = broadcastify_calls_stats;
+    const struct {
+        const char* name;
+        const char* help;
+        const std::atomic<size_t>& value;
+    } counters[] = {
+        {"broadcastify_calls_uploaded_count", "Calls registered with Broadcastify Calls whose audio was sent.", stats.uploaded},
+        {"broadcastify_calls_duplicate_count", "Calls that Broadcastify already had. Not an error.", stats.duplicate},
+        {"broadcastify_calls_rejected_count", "Calls that Broadcastify refused, or that were not sent because it refused the system or slot before.", stats.rejected},
+        {"broadcastify_calls_late_count", "Calls outside the 15 s time window. Check the clock (NTP) and the network.", stats.late},
+        {"broadcastify_calls_queue_drop_count", "Calls dropped because an upload queue was full.", stats.queue_drop},
+        {"broadcastify_calls_register_failure_count", "Calls that could not be registered: no answer or an unknown answer.", stats.register_failure},
+        {"broadcastify_calls_audio_failure_count", "Registered calls whose audio could not be sent.", stats.audio_failure},
+    };
+    for (const auto& counter : counters) {
+        fprintf(f, "# HELP %s %s\n# TYPE %s counter\n%s\t%zu\n\n", counter.name, counter.help, counter.name, counter.name, counter.value.load());
+    }
+}
+#endif /* WITH_BROADCASTIFY_CALLS */
+
 // The text is built in memory first. Reading channel and device state then takes a bounded
 // time, which the grace period of reclaim_pending_channel_frees() (live_reconfig.cpp) relies on.
 // Only the file write afterwards can block, e.g. for the ~12 s a nightly VM backup freezes the
@@ -1610,6 +1648,9 @@ static void write_stats_file() {
 #ifdef WITH_RDIO_SCANNER
     output_rdio_scanner_health(file);
 #endif /* WITH_RDIO_SCANNER */
+#ifdef WITH_BROADCASTIFY_CALLS
+    output_broadcastify_calls_health(file);
+#endif /* WITH_BROADCASTIFY_CALLS */
 
     if (fclose(file) != 0) {
         free(text);

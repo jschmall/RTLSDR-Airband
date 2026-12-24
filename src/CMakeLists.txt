@@ -1,4 +1,4 @@
-# Modified by Jared Schmall, 2026-07-23 to 2026-12-23
+# Modified by Jared Schmall, 2026-07-23 to 2026-12-24
 
 include(CheckCXXCompilerFlag)
 include(CheckCXXSymbolExists)
@@ -126,6 +126,9 @@ set(WITH_PULSEAUDIO FALSE)
 option(RDIO_SCANNER "Enable native rdio-scanner call-upload support" ON)
 set(WITH_RDIO_SCANNER FALSE)
 
+option(BROADCASTIFY_CALLS "Enable native Broadcastify Calls uploads" ON)
+set(WITH_BROADCASTIFY_CALLS FALSE)
+
 option(PROFILING "Enable profiling with gperftools")
 set(WITH_PROFILING FALSE)
 
@@ -169,12 +172,23 @@ if(PULSEAUDIO)
 	endif()
 endif()
 
-if(RDIO_SCANNER)
+if(RDIO_SCANNER OR BROADCASTIFY_CALLS)
 	find_package(CURL)
+endif()
+
+if(RDIO_SCANNER)
 	if(CURL_FOUND)
 		list(APPEND rtl_airband_extra_sources rdio_scanner.cpp)
 		list(APPEND rtl_airband_extra_libs CURL::libcurl)
 		set(WITH_RDIO_SCANNER TRUE)
+	endif()
+endif()
+
+if(BROADCASTIFY_CALLS)
+	if(CURL_FOUND)
+		list(APPEND rtl_airband_extra_sources broadcastify_calls.cpp)
+		list(APPEND rtl_airband_extra_libs CURL::libcurl)
+		set(WITH_BROADCASTIFY_CALLS TRUE)
 	endif()
 endif()
 
@@ -260,6 +274,7 @@ message(STATUS "  - Broadcom VideoCore GPU:\t${WITH_BCM_VC}")
 message(STATUS "  - NFM support:\t\t${NFM}")
 message(STATUS "  - PulseAudio:\t\trequested: ${PULSEAUDIO}, enabled: ${WITH_PULSEAUDIO}")
 message(STATUS "  - rdio-scanner upload:\trequested: ${RDIO_SCANNER}, enabled: ${WITH_RDIO_SCANNER}")
+message(STATUS "  - Broadcastify Calls:\trequested: ${BROADCASTIFY_CALLS}, enabled: ${WITH_BROADCASTIFY_CALLS}")
 message(STATUS "  - Profiling:\t\trequested: ${PROFILING}, enabled: ${WITH_PROFILING}")
 message(STATUS "  - Icecast TLS support:\t${LIBSHOUT_HAS_TLS}")
 
@@ -390,6 +405,9 @@ if(BUILD_UNITTESTS)
 	)
 	if(WITH_RDIO_SCANNER)
 		list(APPEND TEST_FILES rdio_scanner.cpp)
+	endif()
+	if(WITH_BROADCASTIFY_CALLS)
+		list(APPEND TEST_FILES broadcastify_calls.cpp)
 	endif()
 
 	add_executable(

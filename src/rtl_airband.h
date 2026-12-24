@@ -4,7 +4,7 @@
  *
  * Copyright (c) 2015-2021 Tomasz Lemiech <szpajder@gmail.com>
  * Modified by Yegor S (yegors), 2025-06-29
- * Modified by Jared Schmall, 2026-07-23 to 2026-12-23
+ * Modified by Jared Schmall, 2026-07-23 to 2026-12-24
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -125,6 +125,10 @@ enum output_type {
     O_MIXER,
     O_UDP_STREAM,
     O_MIXER_REMOTE
+#ifdef WITH_BROADCASTIFY_CALLS
+    ,
+    O_BROADCASTIFY_CALLS
+#endif /* WITH_BROADCASTIFY_CALLS */
 #ifdef WITH_PULSEAUDIO
     ,
     O_PULSE

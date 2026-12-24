@@ -26,6 +26,7 @@
 #include <iostream>
 #include <libconfig.h++>
 #include <sstream>
+#include "broadcastify_calls.h"
 #include "input-common.h"
 #include "logging.h"  // ConfigApplyError, config_error_is_recoverable
 #include "rtl_airband.h"
@@ -205,6 +206,12 @@ void free_output_data(output_t* output) {
             break;
         }
 #endif /* WITH_PULSEAUDIO */
+#ifdef WITH_BROADCASTIFY_CALLS
+        case O_BROADCASTIFY_CALLS:
+            // new'd (config.cpp). disable_channel_outputs() already queued the call in progress.
+            delete (broadcastify_calls_data*)output->data;
+            break;
+#endif /* WITH_BROADCASTIFY_CALLS */
         case O_MIXER_REMOTE: {
             // XCALLOC'd (config.cpp); dest_path strdup'd there. send_buf is already freed and
             // NULL'd by mixer_remote_send_shutdown() (disable_channel_outputs(), which always

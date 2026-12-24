@@ -2,7 +2,7 @@
  * helper_functions.cpp
  *
  * Copyright (C) 2023 charlie-foxtrot
- * Modified by Jared Schmall, 2026-07-30 to 2026-12-23
+ * Modified by Jared Schmall, 2026-07-30 to 2026-12-24
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -100,6 +100,9 @@ std::string fork_features() {
     std::string features = "fork control_socket device_status reserve mixer_remote send_tx_tags stats_http json_log post_write_script auto_ppm usb_chunk_sizing auto_ppm_voting tx_tag_idle_text";
 #ifdef WITH_RDIO_SCANNER
     features += " rdio_scanner";
+#endif
+#ifdef WITH_BROADCASTIFY_CALLS
+    features += " broadcastify_calls";
 #endif
 #ifdef WITH_SOAPYSDR
     features += " soapysdr";

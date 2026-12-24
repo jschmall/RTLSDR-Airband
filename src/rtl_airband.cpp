@@ -3,7 +3,7 @@
  *
  * Copyright (c) 2014 Wong Man Hang <microtony@gmail.com>
  * Copyright (c) 2015-2021 Tomasz Lemiech <szpajder@gmail.com>
- * Modified by Jared Schmall, 2026-07-23 to 2026-12-23
+ * Modified by Jared Schmall, 2026-07-23 to 2026-12-24
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -61,6 +61,7 @@
 #include <iostream>
 #include <libconfig.h++>
 #include "auto_ppm.h"
+#include "broadcastify_calls.h"
 #include "control_socket.h"
 #include "device_stats.h"
 #include "fm_demod.h"
@@ -320,6 +321,13 @@ bool init_output(channel_t* channel, output_t* output) {
         if (!mixer_remote_send_init(rdata, (size_t)WAVE_BATCH)) {
             return false;
         }
+#ifdef WITH_BROADCASTIFY_CALLS
+    } else if (output->type == O_BROADCASTIFY_CALLS) {
+        // Here and not once in main(), so that a channel added while the program runs uploads too
+        if (!broadcastify_calls_start(((broadcastify_calls_data*)output->data)->config)) {
+            return false;
+        }
+#endif /* WITH_BROADCASTIFY_CALLS */
 #ifdef WITH_PULSEAUDIO
     } else if (output->type == O_PULSE) {
         pulse_init();
@@ -1150,6 +1158,13 @@ int main(int argc, char* argv[]) {
         }
     }
 
+#ifdef WITH_BROADCASTIFY_CALLS
+    if (control_socket_path) {
+        // A channel added later can need libcurl, whose setup is not safe beside running threads
+        broadcastify_calls_global_init();
+    }
+#endif /* WITH_BROADCASTIFY_CALLS */
+
     for (int i = 0; i < mixer_count; i++) {
         // Previously skipped when mixers[i].enabled was false ("no inputs connected = no need to
         // initialize output"), which was safe before dynamic_reload: a mixer with zero startup
@@ -1370,6 +1385,9 @@ int main(int argc, char* argv[]) {
     log(LOG_INFO, "Closing rdio_scanner upload queue\n");
     rdio_scanner_shutdown();
 #endif /* WITH_RDIO_SCANNER */
+#ifdef WITH_BROADCASTIFY_CALLS
+    broadcastify_calls_shutdown();
+#endif /* WITH_BROADCASTIFY_CALLS */
 
     icecast_metadata_shutdown();
 
