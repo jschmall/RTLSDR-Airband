@@ -2,14 +2,14 @@
 * [Problems on startup](#problems-on-startup)
   * [Program terminates without printing any errors](#program-terminates-without-printing-any-errors)
   * ["Unable to enable V3D. Please check your firmware is up to date."](#unable-to-enable-v3d-please-check-your-firmware-is-up-to-date)
-  * ["Can't open device file /dev/vcio: No such file or directory"](#cant-open-device-file-devvcio-no-such-file-or-directory)
-  * ["Can't open device file /dev/vcio: No such device or address" or "mbox_property(): ioctl_set_msg failed: Inappropriate ioctl for device"](#cant-open-device-file-devvcio-no-such-device-or-address-or-mbox_property-ioctl_set_msg-failed-inappropriate-ioctl-for-device)
+  * ["Can't open device file /dev/vcio: No such file or directory"](#can-t-open-device-file-dev-vcio-no-such-file-or-directory)
+  * ["Can't open device file /dev/vcio: No such device or address" or "mbox_property(): ioctl_set_msg failed: Inappropriate ioctl for device"](#can-t-open-device-file-dev-vcio-no-such-device-or-address-or-mbox_property-ioctl_set_msg-failed-inappropriate-ioctl-for-device)
 * [Problems on exit](#problems-on-exit)
-  * ["rtlsdr_demod_write_reg failed with -1"](#rtlsdr_demod_write_reg-failed-with--1)
+  * ["rtlsdr_demod_write_reg failed with -1"](#rtlsdr_demod_write_reg-failed-with-1)
 * [Problems during program run](#problems-during-program-run)
   * [Audio bleeding between channels](#audio-bleeding-between-channels)
   * [Audio speed is wrong](#audio-speed-is-wrong)
-  * [Can't use four RTL dongles simultaneously (aka "Failed to submit transfer 12!")](#cant-use-four-rtl-dongles-simultaneously-aka-failed-to-submit-transfer-12)
+  * [Can't use four RTL dongles simultaneously (aka "Failed to submit transfer 12!")](#can-t-use-four-rtl-dongles-simultaneously-aka-failed-to-submit-transfer-12)
 * [Problems with features added by this project](#problems-with-features-added-by-this-project)
 
 ## Visualizing RF spectrum
