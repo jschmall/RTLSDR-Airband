@@ -92,7 +92,7 @@ std::string trim(const std::string& text) {
     return text.substr(first, text.find_last_not_of(space) - first + 1);
 }
 
-lame_t open_encoder(int bitrate, int highpass, int lowpass) {
+lame_t open_encoder(int bitrate, int lowpass) {
     lame_t lame = lame_init();
     if (!lame) {
         return NULL;
@@ -104,7 +104,8 @@ lame_t open_encoder(int bitrate, int highpass, int lowpass) {
     lame_set_VBR(lame, vbr_off);
     lame_set_brate(lame, bitrate);
     lame_set_quality(lame, 7);
-    lame_set_highpassfreq(lame, highpass);
+    // LAME ignores a highpass below about 240 Hz at this sample rate. HighpassFilter does it instead.
+    lame_set_highpassfreq(lame, -1);
     lame_set_lowpassfreq(lame, lowpass);
     // The info frame is for VBR seeking, and would have to be rewritten at the end
     lame_set_bWriteVbrTag(lame, 0);
@@ -123,7 +124,7 @@ void close_encoder(broadcastify_calls_data* data) {
 }
 
 bool start_call(broadcastify_calls_data* data, const broadcastify_calls_batch& batch) {
-    data->lame = open_encoder(data->config.bitrate, batch.highpass, batch.lowpass);
+    data->lame = open_encoder(data->config.bitrate, batch.lowpass);
     if (!data->lame) {
         if (encoder_log.allow()) {
             log(LOG_ERR, "broadcastify_calls: cannot start the MP3 encoder, calls are lost\n");
@@ -133,6 +134,7 @@ bool start_call(broadcastify_calls_data* data, const broadcastify_calls_batch& b
     data->call.reset(new broadcastify_call());
     data->call->config = data->config;
     data->call->frequency = batch.frequency;
+    data->highpass = HighpassFilter(batch.highpass, WAVE_RATE);
     data->samples = 0;
     return true;
 }
@@ -589,7 +591,11 @@ std::unique_ptr<broadcastify_call> broadcastify_calls_feed(broadcastify_calls_da
     }
 
     unsigned char mp3[LAMEBUF_SIZE];
-    int const mp3_len = lame_encode_buffer_ieee_float(data->lame, batch.samples, NULL, (int)batch.len, mp3, sizeof(mp3));
+    std::vector<float> filtered(batch.samples, batch.samples + batch.len);  // other outputs use the same samples
+    for (float& sample : filtered) {
+        data->highpass.apply(sample);
+    }
+    int const mp3_len = lame_encode_buffer_ieee_float(data->lame, filtered.data(), NULL, (int)batch.len, mp3, sizeof(mp3));
     if (mp3_len < 0) {
         if (encoder_log.allow()) {
             log(LOG_WARNING, "broadcastify_calls: lame_encode_buffer_ieee_float: %d\n", mp3_len);

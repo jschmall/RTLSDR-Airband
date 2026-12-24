@@ -32,6 +32,8 @@
 #include <utility>
 #include <vector>
 
+#include "filters.h"
+
 #define BROADCASTIFY_CALLS_DEFAULT_ENDPOINT "https://api.broadcastify.com/call-upload"
 
 // Fixed by Broadcastify, not configurable
@@ -71,6 +73,7 @@ struct broadcastify_calls_data {
     bool active = false;                      // the last batch had a signal
     std::unique_ptr<broadcastify_call> call;  // the call in progress, if any
     lame_t lame = NULL;                       // exists only during a call
+    HighpassFilter highpass;                  // new for each call
     size_t samples = 0;                       // encoded so far in this call
     double last_audio_mono = 0.0;
     long long last_ts = 0;  // of the previous call

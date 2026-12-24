@@ -100,6 +100,9 @@ sends each transmission to Broadcastify Calls. The user guide is [`docs/broadcas
   8,000 Hz with a variable bit rate. A separate encoder keeps all other outputs as they are (owner decision).
 - **The encoder exists only during a call.** Each call starts a new one, so no audio goes from one call to the next.
   `output_t::lame` stays `NULL` and `has_mp3_output` stays `false` for this output.
+- **This output has its own highpass filter** (`HighpassFilter`, `src/filters.cpp`). LAME can only remove full bands of its
+  filter bank. At 22,050 Hz, a band is 344 Hz wide, so LAME ignored each `highpass` below about 240 Hz, and also the default of
+  100 Hz. It wrote a warning to the log for each call. The other MP3 outputs use 8,000 Hz and do not have this problem.
 - **Two threads.** One registers calls (`POST`), the other sends audio (`PUT`). Broadcastify refuses a call 15 s after its end,
   so a slow `PUT` must not delay the next `POST`. The queues have a limit of 100 calls and 32 MB each.
 - **The threads start in `init_output()`, not in `main()`.** A channel that `reload_diff` adds can then be the first one with this

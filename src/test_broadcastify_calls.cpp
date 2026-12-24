@@ -88,6 +88,25 @@ mp3_info read_mp3(const vector<unsigned char>& data) {
     return info;
 }
 
+// Amplitude of a tone in the decoded audio, after the first second
+double tone_level(vector<unsigned char> mp3, double tone) {
+    vector<short> audio, left(50000), right(50000);
+    hip_t hip = hip_decode_init();
+    for (size_t pos = 0; pos < mp3.size(); pos += 256) {  // the decoder accepts only small parts
+        int const count = hip_decode(hip, &mp3[pos], min<size_t>(256, mp3.size() - pos), left.data(), right.data());
+        audio.insert(audio.end(), left.begin(), left.begin() + max(count, 0));
+    }
+    hip_decode_exit(hip);
+    double re = 0.0, im = 0.0;
+    int const first = BROADCASTIFY_CALLS_MP3_RATE;
+    for (int i = first; i < (int)audio.size(); i++) {
+        double const phase = 2.0 * M_PI * tone * i / BROADCASTIFY_CALLS_MP3_RATE;
+        re += audio[i] / 32768.0 * cos(phase);
+        im += audio[i] / 32768.0 * sin(phase);
+    }
+    return 2.0 * hypot(re, im) / ((int)audio.size() - first);
+}
+
 }  // namespace
 
 class BroadcastifyCallsTest : public TestBaseClass {};
@@ -211,7 +230,7 @@ class BroadcastifyCallsFeedTest : public TestBaseClass {
     void feed(double seconds, bool has_signal) {
         for (int i = 0; i < (int)lround(seconds * WAVE_RATE / (WAVE_BATCH)); i++) {
             elapsed += (double)(WAVE_BATCH) / WAVE_RATE;
-            keep(broadcastify_calls_feed(&data, {samples, WAVE_BATCH, has_signal, 154265000, 100, 2500}, 1000.0 + elapsed, wall()));
+            keep(broadcastify_calls_feed(&data, {samples, WAVE_BATCH, has_signal, 154265000, highpass, 2500}, 1000.0 + elapsed, wall()));
         }
     }
 
@@ -232,6 +251,7 @@ class BroadcastifyCallsFeedTest : public TestBaseClass {
     broadcastify_calls_data data;
     float samples[WAVE_BATCH];
     double elapsed = 0.0;
+    int highpass = 100;
     vector<unique_ptr<broadcastify_call>> calls;
 };
 
@@ -262,6 +282,26 @@ TEST_F(BroadcastifyCallsFeedTest, transmission_becomes_one_call_in_the_required_
         EXPECT_EQ(info.channel_modes, set<int>{3});  // mono
         EXPECT_NEAR(info.frames * 576.0 / 22050, call.duration, 0.15);
         EXPECT_EQ(data.lame, nullptr);
+    }
+}
+
+TEST_F(BroadcastifyCallsFeedTest, highpass_applies_to_the_audio) {
+    // Both tones have full periods in a batch
+    for (int i = 0; i < WAVE_BATCH; i++) {
+        samples[i] = 0.25f * sinf(2.0 * M_PI * 64.0 * i / WAVE_RATE) + 0.25f * sinf(2.0 * M_PI * 1000.0 * i / WAVE_RATE);
+    }
+    for (int cutoff : {0, 100}) {
+        highpass = cutoff;
+        calls.clear();
+        feed(4.0, true);
+        feed(1.0, false);
+        ASSERT_EQ(calls.size(), 1u);
+        EXPECT_NEAR(tone_level(calls[0]->audio, 1000.0), 0.25, 0.03) << cutoff;
+        if (cutoff == 0) {
+            EXPECT_NEAR(tone_level(calls[0]->audio, 64.0), 0.25, 0.03);
+        } else {
+            EXPECT_LT(tone_level(calls[0]->audio, 64.0), 0.02);
+        }
     }
 }
 
