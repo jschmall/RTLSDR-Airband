@@ -19,7 +19,9 @@ devices: ({
 ```
 
 **Note:** `ctcss` *does not* remove the tone from the output audio. The `notch`
-setting can remove it. Refer to [[Notch filter]].
+setting can remove it. Refer to [[Notch filter]]. If a harmonic of the tone
+causes a problem, refer to
+[FM demodulator](Configuring-Global-settings#fm-demodulator).
 
 In scan mode, `ctcss` can be one value for all frequencies, or a list of values.
 If you use a list, write `0.0` for each frequency that does not use CTCSS:

@@ -21,6 +21,16 @@ two settings:
 You can set these for each channel. Do not use the two settings on the same
 channel.
 
+For a station that transmits continuously, use `squelch_threshold`. While there
+is a signal, the calculated noise floor increases slowly. After some time, the
+automatic squelch can close although the station continues to transmit.
+`squelch_snr_threshold` uses the same noise floor. The value 0 sets the
+threshold equal to the noise floor, which continues to change.
+
+The signal level in dBFS changes with the FFT size. If you multiply `fft_size`
+by two, the level of a steady carrier increases by 3 dB. Adjust
+`squelch_threshold` by the same quantity.
+
 ## Multichannel mode
 
 ```text

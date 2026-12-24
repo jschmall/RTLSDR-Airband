@@ -18,7 +18,7 @@ devices at that time:
 
 ```text
 $ echo '{"cmd":"status"}' | nc -U /run/rtl_airband/rtl_airband.sock
-{"ok":true,"version":"7.4.1","devices":[{"index":0,"driver":"rtlsdr","state":"running",
+{"ok":true,"version":"7.7.0","devices":[{"index":0,"driver":"rtlsdr","state":"running",
  "mode":"multichannel","centerfreq":120000000,"sample_rate":2560000,"gain":25.4,
  "correction":2,"bandwidth":0,"peak_dbfs":-6.2,"clipped_samples":0,...,
  "channels":[{"index":0,"enabled":true,"freq_idx":0,"squelch_open":false,
@@ -46,6 +46,13 @@ For each **channel**, the reply contains `enabled` and `squelch_open`. In scan
 mode, it also contains `freq_idx`, which shows the frequency that the device
 receives at that time. For each **frequency** of the channel, it contains
 `noise_dbfs`, `signal_dbfs`, `freq_offset_hz` and `freq_offset_updates`.
+
+Do not compare `noise_dbfs` and `signal_dbfs` with `peak_dbfs`, because their
+scale is different. It is correct for noise, but not for a carrier. With
+`fft_size = 512`, a steady carrier shows approximately 18 dB more than its
+correct level. This increases by 3 dB each time you multiply `fft_size` by two.
+The maximum value is 0. The setting `squelch_threshold` and the `channel_dbfs`
+metrics in the statistics file use the same scale.
 
 If there is no measurement of a value, the value is `null`. The position of the
 device and of the channel in the configuration file identifies the channel, as

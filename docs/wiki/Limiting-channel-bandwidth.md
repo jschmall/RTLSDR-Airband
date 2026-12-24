@@ -51,6 +51,11 @@ The value of `bandwidth` is a frequency. Refer to
 [Specifying frequency values](General-configuration-file-structure#specifying-frequency-values).
 If the value is 0, the filter is disabled for that frequency.
 
+The value must be less than the audio rate: 16 kHz if the build includes NFM
+support, and 8 kHz if it does not. In v7.6.0 and later, if the value is equal to
+this rate or larger, the filter is disabled and the log shows a warning. In
+older versions, the filter became unstable.
+
 **Note:** The center of the filter is at 0 Hz, and the filter goes from -(f/2)
 to f/2. For example, to keep audio up to 4 kHz, the value of `bandwidth` must be
 8 kHz.

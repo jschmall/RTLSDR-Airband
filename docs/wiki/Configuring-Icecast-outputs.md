@@ -34,6 +34,7 @@ outputs: (
 #   genre = "ATC";
 #   send_scan_freq_tags = false;
 #   send_tx_tags = false;
+#   tx_tag_idle_text = "";
   }
 );
 ```
@@ -93,6 +94,11 @@ error.
   channel that transmits at that time. You cannot use this setting in scan mode.
   For scan mode, use `send_scan_freq_tags`. Refer to
   [[Icecast metadata updates for multichannel mode and mixers]].
+* `tx_tag_idle_text` (string, optional, **added by this project** in v7.7.0) -
+  The text that `send_tx_tags` shows between transmissions, for example
+  `"Scanning"`. By default, there is no text. This setting is an error if the
+  same output does not have `send_tx_tags = true`. Refer to
+  [Text between transmissions](Icecast-metadata-updates-for-multichannel-mode-and-mixers#text-between-transmissions).
 
 You can now read about the other types of output:
 

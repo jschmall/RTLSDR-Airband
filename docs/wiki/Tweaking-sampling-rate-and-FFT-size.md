@@ -43,6 +43,12 @@ into narrowband channels of equal bandwidth. Refer to the
 channels (FFT bins) is equal to the FFT size. The program uses one bin for each
 of your channels.
 
+In v7.6.0 and later, this is the bin that is nearest to the frequency of the
+channel. Older versions frequently used the adjacent bin. The signal was then
+weaker by a maximum of 2 dB. With a large FFT size, the bin could be much
+farther away. If you set `squelch_threshold` with an older version, examine the
+signal levels again.
+
 These items control the bandwidth of one channel:
 
 * The sample rate of the device.

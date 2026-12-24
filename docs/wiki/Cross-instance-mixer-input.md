@@ -87,7 +87,9 @@ mixers: {
   waits for the receiving instance. If the receiving instance does not listen,
   the sending instance discards the packets and counts them in
   `mixer_remote_dropped_packet_count`. If the sending instance stops, this mixer
-  input becomes quiet.
+  input becomes quiet. In v7.6.0 and later, the mixer stops waiting for this
+  input after approximately 0.75 seconds. In older versions, it continued to
+  wait, and a part of the audio from the other inputs was lost.
 * **The two instances must have the same audio rate.** The two builds must
   include NFM support, or the two builds must not include it. If the rates are
   different, the receiving instance discards the packets and counts them
@@ -107,8 +109,20 @@ These metrics are available if you set `stats_filepath` (refer to
 |---|---|---|
 | `mixer_remote_dropped_packet_count` | Sender | The packets that the sender could not send, for example because the receiver does not listen. |
 | `mixer_remote_last_packet_time_seconds{listen_path,stream_id}` | Receiver | The Unix time of the last packet for this input, or 0 if there was no packet. It shows if a sender is quiet or if it stopped. |
-| `mixer_remote_route_failure_count{listen_path,stream_id,reason}` | Receiver | Incorrect packets for one input: `rate_mismatch`, `sample_count_mismatch`, `malformed_payload`, `seq_gap`, `seq_reorder_or_duplicate`. |
+| `mixer_remote_route_failure_count{listen_path,stream_id,reason}` | Receiver | Incorrect packets for one input: `rate_mismatch`, `sample_count_mismatch`, `malformed_payload`, `seq_gap`, `seq_reorder_or_duplicate`, `seq_restart`. |
 | `mixer_remote_listener_failure_count{listen_path,reason}` | Receiver | Incorrect packets that do not identify an input: `rejected_uid`, `malformed_header`, `unknown_stream`. |
+
+The reasons that start with `seq_` come from the sequence number in each packet:
+
+* `seq_gap` - One or more packets did not arrive.
+* `seq_reorder_or_duplicate` - A packet arrived too late or more than one time.
+* `seq_restart` (v7.6.0 and later) - The sending instance started again. The
+  count increases by one for each restart, and this is not a problem. Older
+  versions counted many packets as `seq_reorder_or_duplicate` after a restart.
+
+If `seq_gap` and one of the other two counts continue to increase, look for two
+senders that use the same `stream_id` and `dest_path`. Give each sender a
+different `stream_id`.
 
 You can now read:
 
