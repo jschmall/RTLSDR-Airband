@@ -1,30 +1,19 @@
-Let's say you are listening to a channel configured to scan several
-frequencies. Once in a while you hear an interesting chatter and you want to
-find out, which frequency it's going on. When using an analog scanner it's just
-a matter of getting a glimpse onto it's display. How to do this with
-RTLSDR-Airband?
+When you listen to a channel in scan mode, you possibly want to know the frequency of a
+transmission. An analog scanner shows the frequency on its display. In the foreground,
+RTLSDR-Airband shows it adjacent to the waterfall.
 
-Perhaps you have already found out that in foreground mode the program displays
-the current frequency beside the textual waterfall, so you can look at that.
-However it's only useful when playing the audio through pulse output, because
-Pulseaudio stream latency is low, so the sound is mostly in sync with the
-waterfalls. But what about Icecast streams? They may have quite a lot of
-latency (on the order of seconds), so whenever you switch to the
-RTLSDR-Airband's window to check the frequency of an interesting chatter, it
-may already have ended and the scanner continues running. Of course other
-listeners of your streams won't be able to make use of this method at all.
+The waterfall is satisfactory if you listen through a PulseAudio output, because the
+delay is short. But the delay of an Icecast stream can be some seconds. When you look at the waterfall, it is possible that the transmission stopped and the scan continued. Also,
+other listeners cannot see your waterfall.
 
-Fortunately, Icecast streams can carry textual metadata together with the audio -
-things like: stream title, stream description, genre, or song title. Metadata
-can be updated when the stream is running and the media player should display
-it in its GUI. RTLSDR-Airband can leverage stream metadata to convey frequency
-information. Whenever the scanner stops, song title is set to the current
-frequency (or to a textual label assigned to it).
+To help with this, an Icecast stream can include metadata with the audio, for example the
+stream title, the genre or the song title. The source can change the metadata during the stream, and the audio player shows the change. RTLSDR-Airband uses this to send
+the frequency. Each time the scan stops at a frequency, RTLSDR-Airband sets the song title
+to this frequency or to its label.
 
 ## Enabling metadata updates
 
-Metadata updates are enabled per output with a `send_scan_freq_tags` boolean
-option, like this:
+To enable the metadata updates of an output, set `send_scan_freq_tags`:
 
 ```text
 outputs: (
@@ -39,11 +28,11 @@ outputs: (
 );
 ```
 
-This option has no effect for multichannel mode.
+This setting has no effect in multichannel mode.
 
 ## Assigning textual labels to frequencies
 
-Let's say your list of scanned frequencies looks like this:
+This example has a list of frequencies without labels:
 
 ```text
 channels: (
@@ -54,10 +43,8 @@ channels: (
 );
 ```
 
-When metadata updates are enabled and the scanner stops, eg. on the third
-frequency, the song title will be set to "128.225 MHz". If you remember your
-frequency assignments by heart, that's probably enough. But how about making
-this look a little nicer?
+If the scan stops at the third frequency, the song title is "128.225 MHz". To show a name
+as an alternative, add labels:
 
 ```text
 channels: (
@@ -69,16 +56,14 @@ channels: (
 );
 ```
 
-`labels` is a list of strings, which must be no shorter than the `freqs` list.
-If it's defined, RTLSDR-Airband will use labels as the song title instead of
-raw numbers.
+`labels` is a list of strings. It must have as many elements as the `freqs` list, or more.
+If you set it, the song title is the label and not the frequency.
 
 ## Tuning metadata delay
 
-If you observe that song title updates appear too late (or too early) by a
-consistent amount of time, you may tweak `shout_metadata_delay` global option
-to correct it. The default delay value is 3 seconds. You may set this to any
-other positive integer number:
+If the song title always changes too late or too early by the same time, adjust the global
+setting `shout_metadata_delay`. The default is 3 seconds. The value must be an integer from
+0 to 32:
 
 ```text
 shout_metadata_delay = 5;
@@ -86,20 +71,15 @@ shout_metadata_delay = 5;
 
 ***
 
-**Note:** Icecast protocol does not provide any means for precise timing
-synchronization between audio and metadata. There might be a variable delay
-between the sound and song title updates. It may be controlled to some extent
-with a `shout_metadata_delay` option, but the amount of delay is directly
-related to the stream buffer size in the media player, so there is no
-one-size-fits-all value which would work equally good for all listeners and all
-media players.
+**Note:** The Icecast protocol cannot accurately synchronize the audio and the metadata.
+The delay between the audio and the song title can change. You can adjust it with
+`shout_metadata_delay`, but it also changes with the size of the stream buffer in the audio
+player. For this reason, no value is correct for all listeners and all audio players.
 
 ***
 
-**Note:** Icecast server logs all metadata updates received from the stream
-source. Using this feature can quickly clutter the server logs, so act politely
-and ask the server administrator for permission before enabling this. Or just
-use the feature on your own server only.
+**Note:** An Icecast server writes all metadata updates to its log, which can quickly become
+very large. Before you enable this feature on a server that is not yours, get permission
+from the server administrator.
 
 ***
-

@@ -1,84 +1,64 @@
-This chapter briefly describes how to install and configure your own Icecast
-server on a machine running systemd-based Debian-like distribution of Linux
-(including Ubuntu or Raspbian).
+This page tells you how to install and configure your own Icecast server. The computer must have a
+Linux distribution that is based on Debian and uses systemd, for example Ubuntu or Raspbian.
 
 ## Installing Icecast
 
-Just run:
+1. Install the package:
 
 ```text
 sudo apt-get update
 sudo apt-get install icecast2
 ```
 
-If this is the first time you install Icecast on this machine, you will see a
-full-screen UI asking whether you want to configure the server and set
-passwords.
-
-The first question is about the host name which is to be prepended to all
-stream URLs. You can keep the default.
-
-Next comes the question about Icecast2 source password. This one is important.
-Set the password and put it into RTLSDR-Airband's configuration file, in each
-icecast output pointing at this Icecast server.
-
-Then set relay and administrator passwords. RTLSDR-Airband does not need these
-to work.
-
-Then the installer will complete the installation and the Icecast server should
-be up and running. Verify this with:
+2. If this is the first installation on this computer, the installer shows a full-screen window. It
+   asks if you want to configure the server and set passwords. Select "Yes".
+3. The first question is about the host name in the stream URLs. You can keep the default.
+4. The subsequent question is about the source password. Set this password, and write it in the
+   RTLSDR-Airband configuration file, in each Icecast output that uses this server.
+5. Set the relay password and the administrator password. RTLSDR-Airband does not use them.
+6. The installer completes the installation and starts the server. Make sure that the server
+   operates:
 
 ```text
 sudo systemctl status icecast2
 ```
 
-It should show the state as "active (running)".
+   The state must be "active (running)".
 
 ## Configure
 
-Icecast configuration lives in `/etc/icecast2/icecast.xml` file. Here are a few
-knobs you may find necessary to tweak:
+The configuration of Icecast is in the file `/etc/icecast2/icecast.xml`. It can be necessary to
+change these settings:
 
-* `<limits>` section:
-  * `<sources>` - this is the number of stream sources which can connect to the
-  server simultaneously. The default value is 2. If you will be running
-  RTLSDR-Airband with more than 2 icecast outputs streaming to this server,
-  you have to increase this, otherwise only first two streams will work and
-  the server will be rejecting any further connections from RTLSDR-Airband.
-  * `<burst-on-connect>` - enabled by default. Disable it if you want to reduce
-  stream latency.
-  * `<burst-size>` - the default value is 64 kilobytes, which is good for
-  high-bitrate music streams. For low-bitrate voice this is too large and
-  will unnecessarily increase the stream latency. You may want to reduce this
-  to, say, 12 kilobytes.
-* `<authentication>`:
-  * here you can change all the passwords which you were asked for during
-  installation. `<source-password>` is the password that you put in the
-  output configuration in rtl_airband.conf.
-* `<listen-socket>`:
-  * `<port>` - the port number which Icecast server will listen on for
-  connections from sources and from clients. The same port number has to be
-  set in the output configuration in rtl_airband.conf.
-  * `<bind-address>` - the IP address which Icecast server will listen on. If
-  this is setting is not present, Icecast will listen on all IP addresses
-  assigned to the machine. Make sure it's is not set to `127.0.0.1`, because
-  this will disallow both sources and clients from connecting to the server
-  from any other host.
+* The `<limits>` section:
+  * `<sources>` - The maximum number of stream sources that can connect to the server at the same
+    time. The default is 2. If you have more than 2 Icecast outputs for this server, increase this
+    value. If you do not, only the first two streams operate, and the server rejects the other
+    connections from RTLSDR-Airband.
+  * `<burst-on-connect>` - Enabled by default. To decrease the delay of the stream, disable it.
+  * `<burst-size>` - The default is 64 kilobytes, which is good for music streams with a high bit
+    rate. For voice with a low bit rate, this is too large and increases the delay. You can use a
+    smaller value, for example 12 kilobytes.
+* The `<authentication>` section:
+  * This section contains the passwords that you set during the installation.
+    `<source-password>` is the password for the output section in `rtl_airband.conf`.
+* The `<listen-socket>` section:
+  * `<port>` - The port number for connections from sources and listeners. Use the same port number
+    in the output section in `rtl_airband.conf`.
+  * `<bind-address>` - The IP address for connections. If this setting is not in the file, Icecast
+    uses all IP addresses of the computer. Make sure that the value is not `127.0.0.1`. With this
+    value, sources and listeners on other computers cannot connect.
 
-If you did any modifications to the Icecast configuration, save the file and
-then do:
+If you changed the configuration, save the file and restart the server:
 
 ```text
 sudo systemctl restart icecast2
 ```
 
-to make changes take effect. At this point you should be ready to run
-RTLSDR-Airband and stream audio to your shiny new Icecast server.
+You can now start RTLSDR-Airband and send audio to your Icecast server.
 
 ## Troubleshooting
 
-As usual, log files are your primary source of information. By default, Icecast
-server puts its log files in `/var/log/icecast2` directory. All HTTP requests
-from sources and listeners are written to `access_log`. Error messages go to
-`error_log`.
-
+If there is a problem, first read the log files. By default, they are in the directory
+`/var/log/icecast2`. The server writes all HTTP requests from sources and listeners to
+`access_log`, and error messages to `error_log`.

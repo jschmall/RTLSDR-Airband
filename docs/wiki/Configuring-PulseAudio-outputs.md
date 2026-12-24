@@ -1,34 +1,23 @@
-PulseAudio is a sound server which allows sharing audio equipment (read: sound
-card(s)) across many sound sources (applications). It is a default sound server
-in pretty much every mainstream Linux distribution. This is the software
-component which allows simultaneous audio playback from several applications
-(web browser, media player, Skype client, desktop notifications sounds, etc).
+PulseAudio is a sound server. It lets many programs use the same sound card at the same time, for example a web browser and a
+media player. Most Linux distributions include it as the default sound server.
 
-RTLSDR-Airband can stream uncompressed audio to a PulseAudio server for
-real-time playback.  The server may run on the same machine where
-RTLSDR-Airband is running, or on another one, reachable over your local
-network.
+RTLSDR-Airband can send uncompressed audio to a PulseAudio server, which plays it in real time. The server can be on the same
+computer as RTLSDR-Airband, or on a different computer in your local network.
 
-The key thing to understand here is that RTLSDR-Airband is acting as PulseAudio
-client, while the machine with a sound card and speakers is the PulseAudio
-server. The client has to know the IP address and port of the server. It
-connects there, streams the audio to it and the server plays it. There is no
-need to launch any player like with Icecast streams. Playback will start right
-after RTLSDR-Airband connects to the server and starts streaming.
+RTLSDR-Airband is the PulseAudio client. The computer with the sound card and the speakers is the PulseAudio server. The
+client connects to the IP address and the port of the server and sends the audio, and the server plays it. An audio player is
+not necessary, as it is for Icecast streams. You hear the audio immediately after RTLSDR-Airband connects.
 
-## Prerequisities
+## Prerequisites
 
-* You need to enable PulseAudio output support when building RTLSDR-Airband.
-  Refer to [[PulseAudio output support|Installation#pulseaudio-output-support]]
-  for instructions.
-* You need a PulseAudio server running on a machine which will play the sound.
-  Refer to [[Configuring PulseAudio server]] for more information.
+* The RTLSDR-Airband build must include PulseAudio support. Refer to
+  [PulseAudio output support](Installation#pulseaudio-output-support).
+* There must be a PulseAudio server on the computer that plays the sound. Refer to [[Configuring PulseAudio server]].
 
 ## Syntax
 
-`outputs` is a list of outputs where the audio stream of a particular channel
-is to be routed. An output is a group of settings enclosed in braces `{ }`. The
-number of outputs per channel is unlimited.
+`outputs` is a list of the outputs to which RTLSDR-Airband sends the audio of a channel. An output is a section of settings in
+braces `{ }`. A channel can have as many outputs as you want.
 
 ```text
 outputs: (
@@ -43,8 +32,7 @@ outputs: (
 );
 ```
 
-Want more outputs? Just repeat the braced section several times and separate
-individual sections with a comma, like this:
+To add more outputs, add more sections. Put a comma between the sections:
 
 ```text
 outputs: (
@@ -58,41 +46,31 @@ outputs: (
 );
 ```
 
-Remember, do not put a comma after the closing brace of the last output. This
-is a syntax error.
+Do not put a comma after the closing brace of the last output. This is a syntax error.
 
-## Explanation of keywords
+## Explanation of settings
 
-* `type` (string, required) - type of this output. Put "pulse" here.
-* `server` (string, optional) - the host name or IP address (with an optional
-  port number) of the server where RTLSDR-Airband will connect to feed the
-  stream. If this setting is omitted, RTLSDR-Airband will attempt to connect to
-  a default server, which is most often, localhost (it depends on the
-  PulseAudio library configuration). Refer to [PulseAudio
-  documentation](https://www.freedesktop.org/wiki/Software/PulseAudio/Documentation/User/ServerStrings/)
-  for a full description of server string syntax.
-* `name` (string, optional) - application name for PulseAudio context
-* `sink` (string, optional) - the name of the sink where PulseAudio server
-  should route the audio to. If omitted, the server is free to choose the sink
-  automatically. This is useful if you have more than one sound card and want
-  to explicitly choose the one which shall play this stream. To find out
-  information about available sinks, run `pacmd list-sinks` on the PulseAudio
-  server machine (or `pacmd list-sinks|grep name:` to show sink names only).
-* `stream_name` (string, optional) - the name of the stream. It will be
-  displayed, eg. in the label under the mixer slider associated with this
-  stream. If omitted, the default value is the channel frequency in MHz.
-* `continuous` (boolean, optional) - whether RTLSDR-Airband shall stream the
-  audio to the server continuously (true) or pause when the squelch is closed
-  (false). The default is false.
+* `type` (string, required) - The type of the output. Use `"pulse"`.
+* `server` (string, optional) - The host name or IP address of the server. You can also add a port number. If you do not set it,
+  RTLSDR-Airband connects to the default server. This is usually the same computer, but the configuration of the PulseAudio
+  library controls it. For the full syntax, refer to the
+  [PulseAudio documentation](https://www.freedesktop.org/wiki/Software/PulseAudio/Documentation/User/ServerStrings/).
+* `name` (string, optional) - The program name that PulseAudio shows.
+* `sink` (string, optional) - The name of the sink to which the server sends the audio. If you do not set it, the server selects
+  the sink. Use this setting if you have more than one sound card and want to select one. To see the available sinks, use
+  `pacmd list-sinks` on the computer with the PulseAudio server. To see only their names, use `pacmd list-sinks|grep name:`.
+* `stream_name` (string, optional) - The name of the stream. The desktop mixer shows it adjacent to the volume control of the
+  stream. The default is the frequency of the channel in MHz.
+* `continuous` (boolean, optional) - With `true`, RTLSDR-Airband sends the audio continuously. With `false` (the default), it stops
+  when the squelch is closed.
 
-Now you may want to read about configuring other output types for your channels:
+You can now read about the other types of output:
 
 * [[Icecast|Configuring Icecast outputs]]
 * [[UDP audio stream|Configuring UDP outputs]]
 * [[Audio file|Configuring file outputs]]
 * [[Raw I/Q file|Configuring rawfile outputs]]
 
-
-or jump straight to:
+As an alternative, continue with:
 
 * [[Running]]

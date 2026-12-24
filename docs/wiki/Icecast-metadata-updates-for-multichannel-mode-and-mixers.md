@@ -1,10 +1,12 @@
-**This is a fork-only feature** (merged to this fork's `main`, not present in upstream
-RTLSDR-Airband). `send_scan_freq_tags` (see [[Icecast metadata updates in scan mode]])
-only updates Icecast metadata when a scan-mode channel hops to a new frequency — it
-has no effect in multichannel mode, where a channel's frequency never changes.
-`send_tx_tags` covers that case instead: it turns the Icecast "song" tag into a live
-on-air indicator, set to the channel's label when a transmission starts and cleared
-back to blank when it ends.
+**Added by this project.** The original project does not have this feature.
+
+`send_scan_freq_tags` (refer to [[Icecast metadata updates in scan mode]]) changes the
+Icecast metadata only when the scan goes to a new frequency. It has no effect in
+multichannel mode, where the frequency of a channel does not change.
+
+For multichannel mode, use `send_tx_tags`. When a transmission starts, RTLSDR-Airband sets
+the song title to the label of the channel. When the transmission stops, it clears the song
+title.
 
 ## Enabling on a plain channel
 
@@ -26,14 +28,14 @@ channels: (
 );
 ```
 
-Listeners will see "Tower" appear in their player whenever this channel is
-transmitting, and nothing in between. If no `label` is set, the frequency is used
-instead (eg. "128.225 MHz"), same fallback as `send_scan_freq_tags`.
+The audio player of the listener shows "Tower" during each transmission on this channel, and
+nothing between transmissions. If you do not set `label`, it shows the frequency (for example
+"128.225 MHz"). This is the same as for `send_scan_freq_tags`.
 
 ## Enabling on a mixer
 
-A mixer (see [[Configuring mixers]]) combines several channels into one stream, so
-its tag reflects whichever source channel is currently talking:
+A mixer (refer to [[Configuring mixers]]) puts more than one channel into one stream. Its song
+title shows the channel that transmits at that time:
 
 ```text
 mixers:
@@ -53,32 +55,33 @@ mixers:
 };
 ```
 
-If more than one source channel transmits into the mixer at the same time, the tag
-shows whichever one was configured first (lowest input index) until it stops; the
-others aren't reflected while it's still active.
+If two or more channels transmit at the same time, the song title shows the first one in the configuration (the lowest input number). It does not show the other channels until this
+transmission stops.
 
 ## Metadata is sent in the background
 
-Since fork v7.4.1, tag updates (from `send_tx_tags` and `send_scan_freq_tags`)
-are sent to the Icecast server from a separate thread. Before that, each
-update was sent from the thread producing the audio, and a slow or
-unreachable server could make the stream drop audio for a moment at the
-start and end of every transmission. If updates arrive faster than the
-server accepts them, only the newest one is sent. Updates the server refused
-or never received are counted in `icecast_metadata_failure_count`, and
-replaced ones in `icecast_metadata_superseded_count` (see
-[[Channel usage statistics]]). Audio is never affected.
+In v7.4.1 and later, a separate thread sends the metadata updates to the Icecast server. This
+applies to `send_tx_tags` and `send_scan_freq_tags`. In older versions, the thread that makes
+the audio also sent the updates. A slow server could then cause a short gap in the audio at the start and the end of each transmission. A server that was not available had the same effect. Now the updates have no
+effect on the audio.
+
+If there are more updates than the server can accept, RTLSDR-Airband sends only the newest one.
+Two metrics count the updates that did not get to the server (refer to
+[[Channel usage statistics]]):
+
+* `icecast_metadata_failure_count` - The updates that the server rejected or did not receive.
+* `icecast_metadata_superseded_count` - The updates that a newer update replaced.
 
 ## Interaction with shout_metadata_delay
 
-Like `send_scan_freq_tags`, tag changes are delayed by the global
-`shout_metadata_delay` (default 3 seconds, real wall-clock time — it does not scale
-with `speedup_factor` when testing against recorded IQ) so the tag lines up with the
-buffered audio at the listener's end. See [[Icecast metadata updates in scan mode]]
-for the same caveat about there being no one-size-fits-all delay value.
+The global setting `shout_metadata_delay` also applies a delay to these updates. The default is 3
+seconds. The delay makes the song title agree with the audio in the buffer of the audio player.
+It is in real time, and `speedup_factor` has no effect on it when you do a test with recorded I/Q
+data. No value is correct for all listeners. Refer to
+[[Icecast metadata updates in scan mode]].
 
 ***
 
-**Note:** `send_tx_tags` and `send_scan_freq_tags` are independent options that
-target different device modes. `send_tx_tags` is rejected at startup on a scan-mode
-channel — use `send_scan_freq_tags` there instead.
+**Note:** `send_tx_tags` and `send_scan_freq_tags` are for different modes. If you set
+`send_tx_tags` on a channel in scan mode, RTLSDR-Airband rejects the configuration when it starts.
+Use `send_scan_freq_tags` for this channel.

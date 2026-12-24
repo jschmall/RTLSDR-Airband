@@ -1,25 +1,22 @@
-Icecast is a HTTP-based protocol used to set up Internet radio services.
-RTLSDR-Airband can produce MP3 audio streams and send them to one or more
-Icecast servers for others to listen. To do this, you have to configure an
-Icecast output for your channel.
+Icecast is a protocol for internet radio services. It uses HTTP. RTLSDR-Airband can
+make MP3 audio streams and send them to one or more Icecast servers, where other
+persons can listen to them. To do this, configure an Icecast output for your channel.
 
-## Prerequisities
+## Prerequisites
 
-Obviously you need an Icecast server to stream to. Usually you can't feed your
-streams into someone else's server without permission. So first of all, you
-need either:
+You must have access to an Icecast server. There are two possibilities:
 
-* to arrange a feed with the server's owner and obtain connection data from him
-  (ie. the server name, port, login, password and Icecast mount point name),
-* to set up your own Icecast server somewhere (might be even on the same
-  Raspberry Pi where you run RTLSDR-Airband). see [[Setting up your own Icecast server]]
-  for brief instructions.
+* Use the server of a different person. Usually, you must get permission from the
+  owner. Also get the connection data: the server name, the port, the user name, the
+  password and the name of the Icecast mount point.
+* Install your own Icecast server. It can be on the same Raspberry Pi as
+  RTLSDR-Airband. Refer to [[Setting up your own Icecast server]].
 
 ## Syntax
 
-`outputs` is a list of outputs where the audio stream of a particular channel
-is to be routed. An output is a group of settings enclosed in braces `{ }`. The
-number of outputs per channel is unlimited.
+`outputs` is a list of the outputs to which RTLSDR-Airband sends the audio of a
+channel. An output is a section of settings in braces `{ }`. A channel can have as many
+outputs as you want.
 
 ```text
 outputs: (
@@ -40,8 +37,7 @@ outputs: (
 );
 ```
 
-Want more outputs? Just repeat the braced section several times and separate
-individual sections with a comma, like this:
+To add more outputs, add more sections. Put a comma between the sections:
 
 ```text
 outputs: (
@@ -55,57 +51,50 @@ outputs: (
 );
 ```
 
-Remember, do not put a comma after the closing brace of the last output. This
-is a syntax error.
+Do not put a comma after the closing brace of the last output. This is a syntax error.
 
-## Explanation of keywords
+## Explanation of settings
 
-* `type` (string, required) - type of this output. Put "icecast" here.
-* `server` (string, required) - the host name or IP address of the server where
-  RTLSDR-Airband will connect to feed the stream.
-* `port` (integer, required) - the port number on the server side.
-* `mountpoint` (string, required) - the Icecast mount point. This is the file
-  part of the stream URL, which distinguishes this stream on the server. For
-  example: if mount point is set to "TWR.mp3", then RTLSDR-Airband will feed
-  the stream to the URL of
-  `http://icecast.server.example.org:port_number/TWR.mp3`. Icecast server will
-  allow streaming to a particular mount point from a single source at a time,
-  so if you are going to feed several streams to a common server, each stream
-  must have a unique mount point.
-* `username` (string, required) - the user name (login) which RTLSDR-Airband
-  will send to the server to authenticate itself.
-* `password` (string, required) - the password for the above user.
-* `tls` (string, optional) - whether Transport Layer Security shall be used for
-  encryption. NOTE: requires RTLSDR-Airband to be built against a version of
-  libshout with TLS support; setting this on builds without TLS support
-  is an error.  Available options are:
-  * `transport` - use TLS in transport mode, aka RFC2818 (no HTTP negotiation,
-  just start TLS straight away)
-  * `upgrade` - use HTTP/1.1 Upgrade mechanism to initiate TLS, aka RFC2817
-  * `auto` - autodetect TLS availability and mode
-  * `auto_no_plain` - like `auto` but drop connection with an error when TLS is
-  not available.
-  * `disabled` - do not use TLS (the default).
-* `name` (string, optional) - the name of the stream. It will show up in the
-  listener's player.
-* `description` (string, optional) - the description of the stream. Most
-  players don't show this.
-* `genre` (string, optional) - rock, pop, jazz, you know.
-* `send_scan_freq_tags` (bool, optional) - if current channel should be sent in
-  a metadata tag when in scan mode.
-* `send_tx_tags` (bool, optional, **fork-only**) - if the channel's (or, for a
-  mixer, whichever source channel is currently transmitting) label should be sent
-  as a metadata tag when a transmission starts, cleared when it ends. Has no
-  effect in scan mode - use `send_scan_freq_tags` there instead. See
+* `type` (string, required) - The type of the output. Use `"icecast"`.
+* `server` (string, required) - The host name or IP address of the server.
+* `port` (integer, required) - The port number of the server.
+* `mountpoint` (string, required) - The Icecast mount point. This is the file part of
+  the stream URL, and it identifies the stream on the server. For example, if the mount
+  point is `"TWR.mp3"`, the URL of the stream is
+  `http://icecast.server.example.org:port_number/TWR.mp3`. An Icecast server accepts
+  only one source for each mount point at a time. If you send more than one stream to
+  the same server, each stream must have a different mount point.
+* `username` (string, required) - The user name that RTLSDR-Airband sends to the server.
+* `password` (string, required) - The password for this user name.
+* `tls` (string, optional) - The type of encryption with Transport Layer Security (TLS).
+  **Note:** This setting is an error if the libshout library in the build has no TLS
+  support. These values are possible:
+  * `transport` - Use TLS in transport mode (RFC2818). The connection starts with TLS
+    immediately, without an HTTP negotiation.
+  * `upgrade` - Use the HTTP/1.1 Upgrade mechanism to start TLS (RFC2817).
+  * `auto` - Automatically find if TLS is available, and which mode.
+  * `auto_no_plain` - The same as `auto`, but if TLS is not available, disconnect with
+    an error.
+  * `disabled` - Do not use TLS (the default).
+* `name` (string, optional) - The name of the stream. The audio player of the listener
+  shows it.
+* `description` (string, optional) - The description of the stream. Most audio players
+  do not show it.
+* `genre` (string, optional) - The type of content, for example rock, pop or jazz.
+* `send_scan_freq_tags` (boolean, optional) - In scan mode, send the current channel in a
+  metadata tag. Refer to [[Icecast metadata updates in scan mode]].
+* `send_tx_tags` (boolean, optional, **added by this project**) - When a transmission starts, send the label of the channel in a metadata tag. When the transmission stops, clear the tag. For a mixer, this is the label of the channel that transmits at
+  that time. You cannot use this setting in scan mode. For scan mode, use
+  `send_scan_freq_tags`. Refer to
   [[Icecast metadata updates for multichannel mode and mixers]].
 
-Now you may want to read about configuring other output types for your channels:
+You can now read about the other types of output:
 
 * [[PulseAudio|Configuring PulseAudio outputs]]
 * [[UDP audio stream|Configuring UDP outputs]]
 * [[Audio file|Configuring file outputs]]
 * [[Raw I/Q file|Configuring rawfile outputs]]
 
-or jump straight to:
+As an alternative, continue with:
 
 * [[Running]]

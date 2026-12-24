@@ -1,11 +1,9 @@
-RTLSDR-Airband can record MP3-compressed audio to local files for archiving
-purposes.
+RTLSDR-Airband can record audio to local files in the MP3 format.
 
 ## Syntax
 
-`outputs` is a list of outputs where the audio stream of a particular channel
-is to be routed. An output is a group of settings enclosed in braces `{ }`. The
-number of outputs per channel is unlimited.
+`outputs` is a list of the outputs to which RTLSDR-Airband sends the audio of a channel. An output is a
+section of settings in braces `{ }`. A channel can have as many outputs as you want.
 
 ```text
 outputs: (
@@ -27,8 +25,7 @@ outputs: (
 );
 ```
 
-Want more outputs? Just repeat the braced section several times and separate
-individual sections with a comma, like this:
+To add more outputs, add more sections. Put a comma between the sections:
 
 ```text
 outputs: (
@@ -42,94 +39,94 @@ outputs: (
 );
 ```
 
-Remember, do not put a comma after the closing brace of the last output. This
-is a syntax error.
+Do not put a comma after the closing brace of the last output. This is a syntax error.
 
-## Explanation of keywords
+## Explanation of settings
 
-* `type` (string, required) - type of this output. Put "file" here.
-* `directory` (string, required) - the directory path where audio files will be
-  stored. It must be created beforehand.
-* `filename_template` (string, required) - the file name prefix. RTLSDR-Airband
-  appends the current date and UTC time to it and creates a new file on top of
-  every hour. A .mp3 suffix is added automatically.
-* `continuous` (boolean, optional) - whether RTLSDR-Airband shall record the
-  audio continuously (true) or skip silence periods when squelch is closed
-  (false). The default is false.
-* `split_on_transmission` (boolean, optional) - if enabled, it causes a new
-  file to be created for every transmission heard on the channel. The default
-  is false. If enabled, then `continuous` option must be disabled. See
-  [Splitting recordings by transmission](Splitting-recordings-by-transmission).
-* `include_freq` (boolean, optional) - if enabled, it causes the current
-  channel frequency to be appended to the filename. This is especially useful
-  when operating in scan mode with `split_on_transmission` feature enabled, as
-  it makes it easy to find out the frequency of each saved transmission. The
-  default is false.
-* `append` (boolean, optional) - if set to true (the default), RTLSDR-Airband
-  will append the recording to the file, if it already exists. When false, the
-  old file will be overwritten.
-* `dated_subdirectories` (boolean, optional) - if set to true (default is false),
-  output files will be placed in dated subdirectories with the format 
-  `<directory>/YYYY/MM/DD`
-* `split_min_file_time` (number, optional) - with `split_on_transmission` enabled, the minimum time in seconds a file stays open before it can be closed on idle. At least 1.0. Default 1.0. Overrides the global setting of the same name. See [Splitting recordings by transmission](Splitting-recordings-by-transmission#when-files-are-closed).
-* `split_max_file_time` (number, optional) - with `split_on_transmission` enabled, the maximum time in seconds a file stays open, even if the transmission is still going. Greater than `split_min_file_time`. Default 3600. Overrides the global setting of the same name. See [Splitting recordings by transmission](Splitting-recordings-by-transmission#when-files-are-closed).
-* `split_max_idle_time` (number, optional) - with `split_on_transmission` enabled, how long in seconds no audio may be written before the file is closed. Greater than 0. Default 0.5. Overrides the global setting of the same name. See [Splitting recordings by transmission](Splitting-recordings-by-transmission#when-files-are-closed).
-* `split_include_transmission_start` (boolean, optional) - with `split_on_transmission` enabled, every file of a transmission cut by `split_max_file_time` also carries the transmission start time in its name. Default false. Overrides the global setting of the same name. See [Splitting recordings by transmission](Splitting-recordings-by-transmission#naming-the-parts-of-a-split-transmission).
-* `split_tx_drop_shorter_than` (number, optional) - with `split_on_transmission` enabled, a transmission shorter than this many seconds is deleted instead of saved. At least 0 and less than `split_max_file_time`. Default 0 (disabled). Overrides the global setting of the same name. See [Splitting recordings by transmission](Splitting-recordings-by-transmission#dropping-short-transmissions).
+* `type` (string, required) - The type of the output. Use `"file"`.
+* `directory` (string, required) - The path of the directory for the audio files. Create this directory
+  before you start the program.
+* `filename_template` (string, required) - The start of the file name. RTLSDR-Airband adds the date and the
+  time in UTC, and the suffix `.mp3`. It starts a new file at the start of each hour.
+* `continuous` (boolean, optional) - With `true`, RTLSDR-Airband records continuously. With `false` (the
+  default), it does not record when the squelch is closed.
+* `split_on_transmission` (boolean, optional) - With `true`, RTLSDR-Airband starts a new file for each
+  transmission. The default is `false`. If you use this setting, `continuous` must be `false`. Refer to
+  [[Splitting recordings by transmission]].
+* `include_freq` (boolean, optional) - With `true`, RTLSDR-Airband adds the frequency of the channel to the
+  file name. The default is `false`. Use this setting in scan mode with `split_on_transmission`, to see the
+  frequency of each transmission.
+* `append` (boolean, optional) - If the file exists, RTLSDR-Airband adds the recording to it with `true` (the
+  default). With `false`, it replaces the file.
+* `dated_subdirectories` (boolean, optional) - With `true`, RTLSDR-Airband puts the files in directories with
+  the format `<directory>/YYYY/MM/DD`. The default is `false`.
 
-## Fork-only options (require `split_on_transmission = true`)
+You can use these settings only with `split_on_transmission`. Each one overrides the global setting with the
+same name:
 
-**Note:** the options below are not present in upstream RTLSDR-Airband. They are
-carried on top of upstream in this fork.
+* `split_min_file_time` (number, optional) - The minimum time in seconds that a file stays open, before
+  RTLSDR-Airband can close it because the channel is idle. The minimum value is 1.0, which is also the default.
+  Refer to [When files are closed](Splitting-recordings-by-transmission#when-files-are-closed).
+* `split_max_file_time` (number, optional) - The maximum time in seconds that a file stays open, also if the
+  transmission continues. The value must be greater than `split_min_file_time`. The default is 3600. Refer to
+  [When files are closed](Splitting-recordings-by-transmission#when-files-are-closed).
+* `split_max_idle_time` (number, optional) - The time in seconds without audio after which RTLSDR-Airband closes
+  the file. The value must be greater than 0. The default is 0.5. Refer to
+  [When files are closed](Splitting-recordings-by-transmission#when-files-are-closed).
+* `split_include_transmission_start` (boolean, optional) - This applies if `split_max_file_time` divides a transmission into more than one file. With `true`, the name of each file also includes the start time of the transmission. The default is
+  `false`. Refer to
+  [Naming the parts of a split transmission](Splitting-recordings-by-transmission#naming-the-parts-of-a-split-transmission).
+* `split_tx_drop_shorter_than` (number, optional) - RTLSDR-Airband deletes a transmission that is shorter than
+  this number of seconds. The minimum value is 0, and the value must be less than `split_max_file_time`. The
+  default is 0 (disabled). Refer to
+  [Dropping short transmissions](Splitting-recordings-by-transmission#dropping-short-transmissions).
 
-* `min_rx_seconds` (float, optional) - if set, a completed transmission shorter
-  than this many seconds is discarded (the temp file is deleted, not renamed
-  into place) instead of being kept. Neither `post_write_script` nor
-  `rdio_scanner` (below) runs for a discarded transmission. The default is 0,
-  which keeps every transmission regardless of length. It measures from when
-  the file was opened to its last write, and applies to every closed file.
-  `split_tx_drop_shorter_than` is a separate rule (see [Splitting recordings
-  by transmission](Splitting-recordings-by-transmission#dropping-short-transmissions)):
-  a file is deleted if either rule says so. Lowering `split_max_idle_time`
-  below `min_rx_seconds` discards transmissions that used to be kept.
-* `post_write_script` (string, optional) - path to a script to run after each
-  completed transmission file is written. It is invoked as
-  `sh <post_write_script> <file_path>`, forked off so it does not block the
-  output thread.
-* `rdio_scanner` (group, optional) - uploads each completed transmission file
-  to a [rdio-scanner](https://github.com/chuot/rdio-scanner) instance over its
-  HTTP API. See [[Configuring rdio-scanner uploads]] for the full option list.
+## Settings added by this project
+
+**Added by this project.** The original project does not have these settings. You can use them only with
+`split_on_transmission = true`.
+
+* `min_rx_seconds` (float, optional) - If the recording is shorter than this number of seconds, RTLSDR-Airband
+  deletes it. It does not give the file its final name, and does not start `post_write_script` or `rdio_scanner`
+  for it. The default is 0, which keeps all transmissions.
+  * The program measures the time from when it opens the file to the last time it writes to it. This applies to
+    each file that it closes.
+  * `split_tx_drop_shorter_than` is a different rule (refer to
+    [Dropping short transmissions](Splitting-recordings-by-transmission#dropping-short-transmissions)).
+    RTLSDR-Airband deletes a file if one of the two rules applies.
+  * If you decrease `split_max_idle_time` to less than `min_rx_seconds`, RTLSDR-Airband deletes transmissions
+    that it kept before.
+* `post_write_script` (string, optional) - The path of a script that RTLSDR-Airband starts after it writes each
+  file. The command is `sh <post_write_script> <file_path>`. The script operates in a different process, so the
+  output thread does not wait for it.
+* `rdio_scanner` (section, optional) - Uploads each file to an
+  [rdio-scanner](https://github.com/chuot/rdio-scanner) server through its HTTP API. Refer to
+  [[Configuring rdio-scanner uploads]] for all the settings.
 
 ## Marking of recording interruptions
 
-When `append` option is set to true and RTLSDR-Airband is about to continue
-writing to an existing file, a series of short beeps will be appended to the
-file first to indicate the place where discontinuity of the recording has
-occurred. When `continuous` option is also set to true, RTLSDR-Airband will
-append a period of silence of appropriate length to preserve the time scale
-continuity in the file.
+If `append` is `true` and the file exists, RTLSDR-Airband first adds some short tones to the file. The tones show
+the location of the gap in the recording. If `continuous` is also `true`, RTLSDR-Airband then adds silence with the
+same length as the gap. This keeps the time scale of the file correct.
 
 ## Local timestamps in file names
 
-RTLSDR-Airband puts UTC timestamps in the names of recorded files by default.
-This can be changed to local time, if desired:
+By default, the times in the file names are in UTC. To use the local time, set the global setting `localtime`:
 
 ```text
 localtime = true;
 ```
 
-This is a global option, so put it at the top level of your config (ie. outside
-of the `devices` section.
+Put this setting at the top level of the configuration file, not in the `devices` list.
 
-Now you may want to read about configuring other output types for your
-channels:
+You can now read about the other types of output:
 
 * [[Icecast|Configuring Icecast outputs]]
 * [[PulseAudio|Configuring PulseAudio outputs]]
 * [[UDP audio stream|Configuring UDP outputs]]
 * [[Raw I/Q file|Configuring rawfile outputs]]
-* [[rdio-scanner uploads (fork)|Configuring rdio-scanner uploads]]
+* [[rdio-scanner uploads|Configuring rdio-scanner uploads]]
 
-or jump straight to:
+As an alternative, continue with:
 
 * [[Running]]

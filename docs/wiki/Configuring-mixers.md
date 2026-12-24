@@ -1,29 +1,23 @@
-RTLSDR-Airband can mix audio from several channels into a common audio stream.
-Mixed channels may come from a common SDR device or from different devices.
-Volume and stereo balance can be adjusted independently for each component
-stream. Mixed audio can be routed to any supported output, just like an
-ordinary channel.
+RTLSDR-Airband can mix the audio of two or more channels into one audio stream. The channels can come from the same device or from different
+devices. You can adjust the volume and the stereo balance of each channel. You can send the mixed audio to all supported types of output, as for
+a usual channel.
 
-Configuration consists of two steps:
+The configuration has two steps:
 
-* Define a mixer, assign a name to it and configure its outputs,
-* For each component channel create an output of type "mixer" and give a name
-  of the mixer which the audio is to be routed to.
+1. Define a mixer. Give it a name and configure its outputs.
+2. In each channel for this mixer, add an output of the type `mixer` with the name of the mixer.
 
 ## Defining mixers
 
-Mixers are defined in a top-level list named `mixers`. Each mixer is a group of
-settings - just like a device, however devices are unnamed groups, while
-mixers are named.
+Define the mixers in a top-level section with the name `mixers`. Each mixer is a section of settings, as a device is. But a mixer has a name, and a
+device does not.
 
-Here is an example of two mixer definitions - `mixer1` and `mixer2`. The first
-one has two outputs - Icecast and a file. The second one has one output -
-Icecast.
+This example has two mixers, `mixer1` and `mixer2`. The first mixer has two outputs, Icecast and a file. The second mixer has one Icecast output.
 
 ```text
 mixers: {
   mixer1: { # NOTE: this is the `name` of the mixer
-#   disabled = false;
+#   disable = false;
 #   highpass = 100;
 #   lowpass = 2500;
 
@@ -33,7 +27,7 @@ mixers: {
           server = "icecast.server.example.org";
           port = 8080;
           mountpoint = "mixer1.mp3";
-          name = "VOLMET + Approach + Director"
+          name = "VOLMET + Approach + Director";
           genre = "ATC";
           username = "source";
           password = "mypassword";
@@ -52,7 +46,7 @@ mixers: {
           server = "icecast.server.example.org";
           port = 8080;
           mountpoint = "mixer2.mp3";
-          name = "Ground + Delivery"
+          name = "Ground + Delivery";
           genre = "ATC";
           username = "source";
           password = "mypassword";
@@ -61,67 +55,59 @@ mixers: {
   }
 };
 ```
-You can disable unneeded mixers just like any other configuration section - by
-putting a `disable = true` keyword inside the mixer. See
-[[Disabling configuration sections]] for more information on this topic.
+
+If a mixer is not necessary, put the `disable = true` setting in its section. You can disable other sections in the same way. Refer to
+[[Disabling configuration sections]].
 
 ## Configuring component channels
 
-Component channel is configured just like any other channel. It may have any
-number of outputs. In order to connect a channel to a mixer as an input stream,
-you define an output of type `mixer`, like this:
+Configure the channel as you do for all other channels. It can have as many outputs as you want. To connect the channel to a mixer, add an output of
+the type `mixer`:
 
 ```text
 devices: ({
   ...
   channels: ({
     freq = 120.875;
-    outputs: ({
+    outputs: (
       {
         type = "mixer";
         name = "mixer1";
         balance = 0.0;
         ampfactor = 1.0;
       }
-    });
+    );
   });
 });
 ```
 
-## Explanation of keywords
+## Explanation of settings
 
-* The following are set in the mixer definition:
-  * `name` (string, mandatory) - the name of the mixer
-  * `disable` (bool, optional) - See [[Disabling configuration sections]]
-  * `highpass` (int, optional) - See [[Audio filters in MP3 outputs]]
-  * `lowpass` (int, optional) - See [[Audio filters in MP3 outputs]]
-  * `enabled` (bool, optional, **fork-only**) - `false` sets the mixer up but
-    starts it switched off, so it can be turned on live. See
+* Settings in the mixer section:
+  * `name` (string, required) - The name of the mixer. This is the name of the section, not a setting in it.
+  * `disable` (boolean, optional) - Refer to [[Disabling configuration sections]].
+  * `highpass` (integer, optional) - Refer to [[Audio filters in MP3 outputs]].
+  * `lowpass` (integer, optional) - Refer to [[Audio filters in MP3 outputs]].
+  * `enabled` (boolean, optional, **added by this project**) - With `false`, RTLSDR-Airband prepares the mixer but does not start it. You can then
+    enable it live. Refer to [[Live reconfiguration via control socket]].
+  * `reserve_inputs` (integer, optional, **added by this project**) - The number of inputs that you can connect later without a restart. Refer to
     [[Live reconfiguration via control socket]].
-  * `reserve_inputs` (int, optional, **fork-only**) - room for this many extra
-    inputs to be connected later without a restart. See
-    [[Live reconfiguration via control socket]].
-  * `remote_inputs` (list, optional, **fork-only**) - inputs streamed from a
-    channel in another RTLSDR-Airband instance on the same machine. See
-    [[Cross-instance mixer input]].
+  * `remote_inputs` (list, optional, **added by this project**) - Inputs from a channel in a different RTLSDR-Airband instance on the same computer.
+    Refer to [[Cross-instance mixer input]].
 
-* The following are set in the output of type `mixer`:
-  * `name` (string, mandatory) - the name of the mixer to attach the stream to.
-  * `balance` (float, optional) - the number in the range between -1.0 and 1.0
-    indicating where the stream is to be put on a stereo plane. -1.0 means full
-    left, 0.0 means centered, 1.0 means full right, 0.5 means halfway between the
-    center and full right.
-  * `ampfactor` (float, optional) - amplification factor, ie. the the volume knob
-    for this stream. Any positive value is allowed, values between 0.0 and 1.0
-    cause the stream to be attenuated (quieter), while values above 1.0 cause it
-    to be amplified (louder). You can use this feature to change the volume of 
-    all outputs from this channel.
+* Settings in an output of the type `mixer`:
+  * `name` (string, required) - The name of the mixer that receives the audio.
+  * `balance` (float, optional) - The stereo position of the channel, from -1.0 to 1.0. A value of -1.0 is fully left, 0.0 is the center, and 1.0 is
+    fully right. A value of 0.5 is at an equal distance from the center and the right.
+  * `ampfactor` (float, optional) - The amplification factor, which is the volume control of this channel in the mixer. All positive values are
+    permitted. Values between 0.0 and 1.0 make the audio quieter. Values above 1.0 make it louder.
 
 ***
-**Note:** Defining mixer outputs for mixers is not allowed.
-***
-**Note:** It is OK to have a mixer defined in the config, but not used. If a
-mixers does not have any inputs connected, its outputs won't be initialized
-either.
+
+**Note:** The outputs of a mixer cannot be of the type `mixer`.
+
 ***
 
+**Note:** You can define a mixer and not use it. If a mixer has no inputs, RTLSDR-Airband does not start its outputs.
+
+***
