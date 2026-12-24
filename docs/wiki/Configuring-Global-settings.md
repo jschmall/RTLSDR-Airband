@@ -31,15 +31,19 @@ mixers: { ... };    # optional
 
 ## Explanation of settings
 
-* `fft_size` (integer, optional) - Refer to [[Tweaking sampling rate and FFT size]].
-* `multiple_demod_threads` (boolean, optional) - Refer to [[Multithreaded operation]].
-* `multiple_output_threads` (boolean, optional) - Refer to [[Multithreaded operation]].
+* `fft_size` (integer, optional) - Refer to
+  [[Tweaking sampling rate and FFT size]].
+* `multiple_demod_threads` (boolean, optional) - Refer to
+  [[Multithreaded operation]].
+* `multiple_output_threads` (boolean, optional) - Refer to
+  [[Multithreaded operation]].
 * `pidfile` (string, optional) - Refer to [[Changing PID file location]].
 * `stats_filepath` (string, optional) - Refer to [[Channel usage statistics]].
 * `stats_update_interval` (number, optional) - The interval in seconds between
-  updates of the `stats_filepath` file. It must be greater than 0. The default is
-  15. If you do not set `stats_filepath`, RTLSDR-Airband ignores this setting and
-  shows a warning. Refer to [[Channel usage statistics]].
+  updates of the `stats_filepath` file. It must be greater than 0. The default
+  is
+  15. If you do not set `stats_filepath`, RTLSDR-Airband ignores this setting
+      and shows a warning. Refer to [[Channel usage statistics]].
 * `localtime` (boolean, optional) - The time zone for the times in the names of
   output files. With `false` (the default), the times are in UTC. With `true`,
   they are in the local time zone.
@@ -66,18 +70,19 @@ These settings are the global defaults for `file` and `rawfile` outputs that use
 
 **Added by this project.** The original project does not have these settings:
 
-* `control_socket_path` (string, optional) - The path of the local control socket.
-  You use this socket for live changes and for the `status` command. Refer to
-  [[Live reconfiguration via control socket]] and [[Device health status]].
+* `control_socket_path` (string, optional) - The path of the local control
+  socket. You use this socket for live changes and for the `status` command.
+  Refer to [[Live reconfiguration via control socket]] and
+  [[Device health status]].
 * `stats_http_address`, `stats_http_port` (string and integer, optional) - With
   these settings, RTLSDR-Airband supplies the statistics file through HTTP. Set
   the two settings together, and also set `stats_filepath`. Refer to
   [Serving stats over HTTP](Channel-usage-statistics#serving-stats-over-http).
 
 RTLSDR-Airband reads the global settings only one time, when it starts. The
-`reload_diff` command (refer to [[Live reconfiguration via control socket]]) does
-not read them again, and does not tell you that it ignored them. If you change a
-global setting, restart the instance.
+`reload_diff` command (refer to [[Live reconfiguration via control socket]])
+does not read them again, and does not tell you that it ignored them. If you
+change a global setting, restart the instance.
 
 For the `devices` list, refer to:
 

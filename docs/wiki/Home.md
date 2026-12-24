@@ -19,8 +19,8 @@ its authors:
 * Wong Man Hang (microtony) created RTLSDR-Airband in 2014.
 * Tomasz Lemiech (szpajder) was its maintainer for years, and wrote much of the
   program and most of the pages of this manual.
-* charlie-foxtrot is the maintainer of the original project, and also wrote pages of this
-  manual.
+* charlie-foxtrot is the maintainer of the original project, and also wrote
+  pages of this manual.
 
 The file
 [CREDITS.md](https://github.com/jschmall/RTLSDR-Airband/blob/main/CREDITS.md)
@@ -33,13 +33,13 @@ This is the manual of
 project adds the features that follow. The label **Added by this project**
 identifies the pages and settings that the original project does not have.
 
-* [[Live reconfiguration via control socket]]: change the frequency, the gain and
-  the channels of an instance without a restart.
+* [[Live reconfiguration via control socket]]: change the frequency, the gain
+  and the channels of an instance without a restart.
 * [[Device health status]]: see how near the input is to clipping, and the
   frequency error of each channel. The `status` command of the control socket
   and the statistics file show these values.
-* [[Automatic PPM correction]]: adjust the `correction` of an RTL-SDR dongle when
-  its frequency drifts.
+* [[Automatic PPM correction]]: adjust the `correction` of an RTL-SDR dongle
+  when its frequency drifts.
 * [[Cross-instance mixer input]]: send audio to a mixer from a channel in a
   different instance on the same computer.
 * [[rdio-scanner uploads|Configuring rdio-scanner uploads]]: send recorded
@@ -49,8 +49,8 @@ identifies the pages and settings that the original project does not have.
   of mixers and of channels in multichannel mode.
 * `post_write_script` and `min_rx_seconds` for
   [[file outputs|Configuring file outputs]].
-* [[UDP outputs|Configuring UDP outputs]] with a bit depth and a sample rate that
-  you select.
+* [[UDP outputs|Configuring UDP outputs]] with a bit depth and a sample rate
+  that you select.
 * [[Channel usage statistics]] with many more counters. RTLSDR-Airband can also
   supply them through HTTP.
 * USB transfers for RTL-SDR dongles with a size that agrees with the sample rate
@@ -104,17 +104,18 @@ and divide your channels between them. Each device can have its own mode
 
 ### Auto Squelch
 
-RTLSDR-Airband calculates the noise floor of each channel and adjusts the squelch
-to it. This is satisfactory for most channels. It is not satisfactory for some
-channels, for example those of stations that transmit continuously. For these
-channels, set the squelch level manually. Refer to [[Manual squelch setting]].
+RTLSDR-Airband calculates the noise floor of each channel and adjusts the
+squelch to it. This is satisfactory for most channels. It is not satisfactory
+for some channels, for example those of stations that transmit continuously. For
+these channels, set the squelch level manually. Refer to
+[[Manual squelch setting]].
 
 ### Automatic AM Volume Equalization
 
 An AM transmitter changes the amplitude of the carrier to send the voice signal.
-When the radio wave moves away from the transmitter, its amplitude decreases.
-As a result, a transmission from a distant station is quieter than one from a
-near station. RTLSDR-Airband automatically adjusts the volume of AM channels to
+When the radio wave moves away from the transmitter, its amplitude decreases. As
+a result, a transmission from a distant station is quieter than one from a near
+station. RTLSDR-Airband automatically adjusts the volume of AM channels to
 remove this effect.
 
 ### Streaming to Icecast Servers
@@ -141,9 +142,9 @@ a file. Other DSP programs can then process the samples.
 the same sound card and speakers. Most Linux distributions include it as the
 default sound server.
 
-RTLSDR-Airband can send uncompressed audio to a PulseAudio server, which plays it
-in real time. The server can be on the same computer or on a different computer
-in your local network. For example:
+RTLSDR-Airband can send uncompressed audio to a PulseAudio server, which plays
+it in real time. The server can be on the same computer or on a different
+computer in your local network. For example:
 
 * Play the sound through the sound card of the Raspberry Pi that operates
   RTLSDR-Airband.
@@ -165,8 +166,8 @@ audio samples through the network, without a control protocol.
 
 ### Multiple Destinations Per Channel
 
-Each channel can have more than one output. For example, you can send one channel
-to all of these outputs at the same time:
+Each channel can have more than one output. For example, you can send one
+channel to all of these outputs at the same time:
 
 * A private Icecast server at home
 * A public Icecast server on the internet
@@ -180,8 +181,8 @@ Use this feature if you want to hear related channels at the same time. Examples
 are Ground and Tower at the same airport, or two adjacent Approach sectors.
 
 The channels can come from one device or from different devices. The mix can be
-stereo. For example, you can put Tower in your left ear and Ground in your
-right ear. You can then send the mixed audio to all supported types of output
+stereo. For example, you can put Tower in your left ear and Ground in your right
+ear. You can then send the mixed audio to all supported types of output
 (Icecast, PulseAudio, UDP, file).
 
 ### Optimized for High Performance
@@ -189,9 +190,9 @@ right ear. You can then send the mixed audio to all supported types of output
 The usual procedure to get a narrowband channel from a wideband signal is direct
 frequency conversion. The program multiplies the input signal by the signal of a
 local oscillator. Then it decreases the sample rate and applies a lowpass
-filter. The results are very good: the frequency is accurate and the
-selectivity is high. But this procedure uses much CPU time, so it is not
-practical for a large number of channels.
+filter. The results are very good: the frequency is accurate and the selectivity
+is high. But this procedure uses much CPU time, so it is not practical for a
+large number of channels.
 
 RTLSDR-Airband uses a Fast Fourier Transform (FFT) as an alternative. An FFT is
 equivalent to a set of filters that divide the input signal into narrowband
@@ -210,9 +211,8 @@ sufficiently fast to do all the work.
 ### Minimalistic User Interface
 
 RTLSDR-Airband does not replace a graphical SDR program. It operates in the
-background without an operator, and a monitor is not necessary.
-It can also operate in the foreground, where it shows a simple waterfall for
-each channel. Use the waterfalls to find problems or to adjust the
-configuration.
+background without an operator, and a monitor is not necessary. It can also
+operate in the foreground, where it shows a simple waterfall for each channel.
+Use the waterfalls to find problems or to adjust the configuration.
 
 ![User interface screenshot](images/tui_screenshot.png)

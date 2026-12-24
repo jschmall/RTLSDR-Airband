@@ -1,9 +1,20 @@
-RTLSDR-Airband can write statistics about the use of the channels to a file. These metrics are available:
+RTLSDR-Airband can write statistics about the use of the channels to a file.
+These metrics are available:
 
-* The activity counter, for each frequency. It shows the time during which the frequency was in use. Its unit is the number of loops of the output thread during which the frequency was active.
-* The noise floor, for each frequency. This is the same value as in the waterfalls.
-* The dropped short transmissions, for each frequency (`channel_split_tx_dropped_counter`). This is the number of files that RTLSDR-Airband deleted because they were shorter than `split_tx_drop_shorter_than`. The metric is always in the file, and it is 0 if you do not use this setting. Refer to [Dropping short transmissions](Splitting-recordings-by-transmission#dropping-short-transmissions).
-* The overflow counter of the sample buffer, for each device. It increases each time that RTLSDR-Airband does not read the sample buffer of a device quickly enough. If it is not zero, the CPU is possibly too slow.
+* The activity counter, for each frequency. It shows the time during which the
+  frequency was in use. Its unit is the number of loops of the output thread
+  during which the frequency was active.
+* The noise floor, for each frequency. This is the same value as in the
+  waterfalls.
+* The dropped short transmissions, for each frequency
+  (`channel_split_tx_dropped_counter`). This is the number of files that
+  RTLSDR-Airband deleted because they were shorter than
+  `split_tx_drop_shorter_than`. The metric is always in the file, and it is 0 if
+  you do not use this setting. Refer to
+  [Dropping short transmissions](Splitting-recordings-by-transmission#dropping-short-transmissions).
+* The overflow counter of the sample buffer, for each device. It increases each
+  time that RTLSDR-Airband does not read the sample buffer of a device quickly
+  enough. If it is not zero, the CPU is possibly too slow.
 
 To enable this feature, use the global setting `stats_filepath`:
 
@@ -11,28 +22,41 @@ To enable this feature, use the global setting `stats_filepath`:
 stats_filepath = "/var/tmp/rtl_airband_stats.txt";
 ```
 
-RTLSDR-Airband writes the file when it starts, every 15 seconds during operation, and when it stops. To change the interval, set [`stats_update_interval`](Configuring-Global-settings):
+RTLSDR-Airband writes the file when it starts, every 15 seconds during
+operation, and when it stops. To change the interval, set
+[`stats_update_interval`](Configuring-Global-settings):
 
 ```text
 stats_update_interval = 5;
 ```
 
-The file has the [text format](https://github.com/prometheus/docs/blob/main/docs/instrumenting/exposition_formats.md) of Prometheus.
+The file has the
+[text format](https://github.com/prometheus/docs/blob/main/docs/instrumenting/exposition_formats.md)
+of Prometheus.
 
 ## More metrics and the HTTP endpoint
 
-**Added by this project.** The original project does not have the features in this section.
+**Added by this project.** The original project does not have the features in
+this section.
 
 ### Serving stats over HTTP
 
-Without this feature, a different program on the computer must read the file at `stats_filepath`. Examples are the textfile collector of the Prometheus node exporter, or a cron job. RTLSDR-Airband can also supply the content of the file directly through HTTP:
+Without this feature, a different program on the computer must read the file at
+`stats_filepath`. Examples are the textfile collector of the Prometheus node
+exporter, or a cron job. RTLSDR-Airband can also supply the content of the file
+directly through HTTP:
 
 ```text
 stats_http_address = "0.0.0.0";
 stats_http_port = 9105;
 ```
 
-Set `stats_http_address` and `stats_http_port` together, and also set `stats_filepath`. If you do not, RTLSDR-Airband does not start. Each HTTP request to this address and port gets the content of the statistics file, which RTLSDR-Airband reads again for each request. In Prometheus, use `http://your-host:9105/` as the scrape target. The textfile collector is then not necessary.
+Set `stats_http_address` and `stats_http_port` together, and also set
+`stats_filepath`. If you do not, RTLSDR-Airband does not start. Each HTTP
+request to this address and port gets the content of the statistics file, which
+RTLSDR-Airband reads again for each request. In Prometheus, use
+`http://your-host:9105/` as the scrape target. The textfile collector is then
+not necessary.
 
 ### Additional counters
 
@@ -48,7 +72,8 @@ These counters help you to find *why* a device or an output is too slow.
 | `device_ppm_correction` / `device_auto_ppm_residual_ppm` / `device_auto_ppm_adjustment_count` | Only for devices with `auto_ppm`: the correction that the device uses, the remaining error, and the number of adjustments. Refer to [[Automatic PPM correction]]. |
 | `centerfreq_retune_failure_count` | The number of times that the hardware rejected a live change of the center frequency (refer to [[Live reconfiguration via control socket]]). One failure does not stop the device. This counter shows if the problem occurs again and again. |
 
-**For the transfer to the output thread** (labels: `device` or `mixer`, and `input` for mixer inputs):
+**For the transfer to the output thread** (labels: `device` or `mixer`, and
+`input` for mixer inputs):
 
 | Metric | Meaning |
 |---|---|
@@ -76,7 +101,10 @@ These counters help you to find *why* a device or an output is too slow.
 |---|---|
 | `channel_freq_offset_hz` | The difference between the received carrier and the frequency in the configuration. Refer to [[Device health status]]. |
 
-**For the receiving side of a cross-instance mixer input**: `mixer_remote_last_packet_time_seconds`, `mixer_remote_route_failure_count` and `mixer_remote_listener_failure_count`. Refer to [Cross-instance mixer input](Cross-instance-mixer-input#metrics).
+**For the receiving side of a cross-instance mixer input**:
+`mixer_remote_last_packet_time_seconds`, `mixer_remote_route_failure_count` and
+`mixer_remote_listener_failure_count`. Refer to
+[Cross-instance mixer input](Cross-instance-mixer-input#metrics).
 
 **For the full process**:
 
@@ -87,4 +115,8 @@ These counters help you to find *why* a device or an output is too slow.
 
 ### The stats file is written from its own thread
 
-In v7.4.1 and later, a separate thread writes the statistics file. In older versions, the thread that sends the audio also wrote this file. If the file system stopped or was very slow, there was a gap in the audio of all outputs. This can occur during the backup of a virtual machine. RTLSDR-Airband continues to write the file at the same path every `stats_update_interval` seconds.
+In v7.4.1 and later, a separate thread writes the statistics file. In older
+versions, the thread that sends the audio also wrote this file. If the file
+system stopped or was very slow, there was a gap in the audio of all outputs.
+This can occur during the backup of a virtual machine. RTLSDR-Airband continues
+to write the file at the same path every `stats_update_interval` seconds.

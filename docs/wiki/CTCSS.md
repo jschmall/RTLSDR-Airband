@@ -1,5 +1,5 @@
-With the Continuous Tone-Coded Squelch System (CTCSS), the squelch opens only when
-the signal contains the tone that you configured. Refer to
+With the Continuous Tone-Coded Squelch System (CTCSS), the squelch opens only
+when the signal contains the tone that you configured. Refer to
 [Wikipedia](https://en.wikipedia.org/wiki/Continuous_Tone-Coded_Squelch_System).
 
 To enable CTCSS, set the `ctcss` setting of the channel to the frequency of the

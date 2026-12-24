@@ -1,12 +1,14 @@
-A notch filter removes interference that has a very narrow bandwidth. For example,
-a constant carrier near your channel can cause a constant tone in the audio.
+A notch filter removes interference that has a very narrow bandwidth. For
+example, a constant carrier near your channel can cause a constant tone in the
+audio.
 
-You can also use a notch filter to remove CTCSS tones. Some communication systems
-use these tones to isolate talkgroups from each other. During a transmission, the
-tone is constant, and its frequency identifies the talkgroup.
+You can also use a notch filter to remove CTCSS tones. Some communication
+systems use these tones to isolate talkgroups from each other. During a
+transmission, the tone is constant, and its frequency identifies the talkgroup.
 
-**Note:** If you also use `ctcss`, the notch filter operates *after* the squelch.
-The filter changes the output audio, but it has no effect on the squelch.
+**Note:** If you also use `ctcss`, the notch filter operates *after* the
+squelch. The filter changes the output audio, but it has no effect on the
+squelch.
 
 To enable the notch filter, set the `notch` setting of the channel to the
 frequency of the tone that you want to remove:
@@ -67,9 +69,9 @@ This example has these results:
 
 The `notch` list and the `freqs` list must have the same number of elements.
 
-`notch_q` sets the selectivity of the notch filter. The default is 10.0. A higher
-value makes the filter narrower. `notch_q` has the same syntax as `notch`. You can
-use one value:
+`notch_q` sets the selectivity of the notch filter. The default is 10.0. A
+higher value makes the filter narrower. `notch_q` has the same syntax as
+`notch`. You can use one value:
 
 ```text
 notch_q = 15.0;

@@ -1,11 +1,11 @@
-Most noise is at the highest audio frequencies. For this reason, an NFM transmitter
-increases the level of the high frequencies, and the receiver decreases it by the
-same quantity. This also decreases the high-frequency noise. The names of these
-two processes are pre-emphasis and de-emphasis.
+Most noise is at the highest audio frequencies. For this reason, an NFM
+transmitter increases the level of the high frequencies, and the receiver
+decreases it by the same quantity. This also decreases the high-frequency noise.
+The names of these two processes are pre-emphasis and de-emphasis.
 
-The time constant of a simple RC filter circuit gives the quantity of pre-emphasis
-and de-emphasis. The default time constant for NFM channels in RTLSDR-Airband is
-200 µs. To change it, use the `tau` setting.
+The time constant of a simple RC filter circuit gives the quantity of
+pre-emphasis and de-emphasis. The default time constant for NFM channels in
+RTLSDR-Airband is 200 µs. To change it, use the `tau` setting.
 
 `tau` is an integer, in microseconds. You can set it in three locations:
 
@@ -13,7 +13,8 @@ and de-emphasis. The default time constant for NFM channels in RTLSDR-Airband is
 * In a device section
 * In a channel section
 
-If you do not set it, RTLSDR-Airband uses the default value of `200` microseconds.
+If you do not set it, RTLSDR-Airband uses the default value of `200`
+microseconds.
 
 Example:
 

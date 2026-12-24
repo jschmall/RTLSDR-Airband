@@ -14,6 +14,6 @@ channels: (
 );
 ```
 
-By default, the two filters are enabled. The default cutoff frequencies are
-2500 Hz for `lowpass` and 100 Hz for `highpass`. To disable a filter, set its
-cutoff frequency to 0.
+By default, the two filters are enabled. The default cutoff frequencies are 2500
+Hz for `lowpass` and 100 Hz for `highpass`. To disable a filter, set its cutoff
+frequency to 0.

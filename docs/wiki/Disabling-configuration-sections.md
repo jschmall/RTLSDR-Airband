@@ -32,9 +32,9 @@ want RTLSDR-Airband to use only the first dongle. But if you start it with this
 configuration file, it stops with a fatal error, because it cannot find the
 second dongle.
 
-You can delete the section of the second dongle, or make it a comment. But
-there is an easier procedure, which is better for a temporary change. Put the
-setting `disable = true` in the section of the second dongle:
+You can delete the section of the second dongle, or make it a comment. But there
+is an easier procedure, which is better for a temporary change. Put the setting
+`disable = true` in the section of the second dongle:
 
 ```text
 devices:
@@ -62,7 +62,8 @@ devices:
 );
 ```
 
-RTLSDR-Airband now ignores the second device section, as if it is not in the file.
+RTLSDR-Airband now ignores the second device section, as if it is not in the
+file.
 
 To use the section again, change `disable` to `false`, or delete the setting.
 
@@ -120,10 +121,10 @@ devices:
 Obey these rules:
 
 * The configuration file must have a minimum of one device that is not disabled.
-* Each device that is not disabled must have a minimum of one channel that is not
-  disabled.
-* Each channel that is not disabled must have a minimum of one output that is not
-  disabled.
+* Each device that is not disabled must have a minimum of one channel that is
+  not disabled.
+* Each channel that is not disabled must have a minimum of one output that is
+  not disabled.
 
 If you disable all the items in a list, the program shows an error when it
 starts.

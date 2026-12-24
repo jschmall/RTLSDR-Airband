@@ -432,7 +432,8 @@ radios are now supported as well.
 
 ## Documentation
 
-User's manual is now on the [wiki](https://github.com/rtl-airband/RTLSDR-Airband/wiki).
+The user manual is on the [wiki](https://github.com/jschmall/RTLSDR-Airband/wiki). Its source is in [`docs/wiki/`](docs/wiki/),
+and it is based on the manual of the original project.
 
 ## Contributing
 

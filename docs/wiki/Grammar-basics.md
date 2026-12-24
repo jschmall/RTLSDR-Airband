@@ -8,8 +8,8 @@ string_variable = "this is text";
 boolean_variable = true;
 ```
 
-These are scalar variables. There are also two types of compound variables, lists
-and groups.
+These are scalar variables. There are also two types of compound variables,
+lists and groups.
 
 A list is a sequence of values in a specified order. Put it in parentheses:
 

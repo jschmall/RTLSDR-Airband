@@ -50,15 +50,15 @@ devices: (
 
 The example has these parts:
 
-* The global settings are first. They are not in a list or a section. The example
-  has one global setting, `fft_size`.
+* The global settings are first. They are not in a list or a section. The
+  example has one global setting, `fft_size`.
 * The remaining part of the file is a list with the name `devices`. Each element
   of this list is a section with the settings of one device. If you use two
   RTL-SDR dongles and an Airspy, the list has three sections. The example has
   only one device, to keep it simple.
-* Each device section starts with some scalar settings for the hardware. Examples
-  are the type of the device, the center frequency and the gain. After them comes
-  a list with the name `channels`.
+* Each device section starts with some scalar settings for the hardware.
+  Examples are the type of the device, the center frequency and the gain. After
+  them comes a list with the name `channels`.
 * Each element of the `channels` list is a section with the settings of one
   channel. The device receives this channel, and RTLSDR-Airband demodulates it.
   The scalar settings of the channel are first. In the example, this is only its
@@ -131,9 +131,9 @@ freq = 121500000;
 freq = 121.5;
 ```
 
-* A string that contains a floating point number and a letter for the multiplier.
-  The multipliers are k or K (1000), m or M (1000000), and g or G (1000000000).
-  If there is no letter, the value is in hertz:
+* A string that contains a floating point number and a letter for the
+  multiplier. The multipliers are k or K (1000), m or M (1000000), and g or G
+  (1000000000). If there is no letter, the value is in hertz:
 
 ```text
 freq = "121.5M";
@@ -142,8 +142,8 @@ freq = "0.1215G";
 freq = "121500000";
 ```
 
-All these examples give the same frequency, 121500000 Hz. Use the format that you
-prefer.
+All these examples give the same frequency, 121500000 Hz. Use the format that
+you prefer.
 
 Next, read the pages for the parts of your configuration:
 
