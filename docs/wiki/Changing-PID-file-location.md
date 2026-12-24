@@ -13,4 +13,4 @@ pidfile = "/var/tmp/rtl_airband.pid";
 **Note:** If you start RTLSDR-Airband as a systemd service of the type `simple`,
 this change is not necessary. The systemd program records the PID of the
 service. RTLSDR-Airband does not write a PID file. Refer to
-[Starting at Boot](Running#debian--raspbian-jessie-or-newer).
+[Starting at Boot](Running#debian-and-raspbian-jessie-or-newer).

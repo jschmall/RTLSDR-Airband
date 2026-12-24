@@ -2,14 +2,14 @@
 * [Problems on startup](#problems-on-startup)
   * [Program terminates without printing any errors](#program-terminates-without-printing-any-errors)
   * ["Unable to enable V3D. Please check your firmware is up to date."](#unable-to-enable-v3d-please-check-your-firmware-is-up-to-date)
-  * ["Can't open device file /dev/vcio: No such file or directory"](#cant-open-device-file-devvcio-no-such-file-or-directory)
-  * ["Can't open device file /dev/vcio: No such device or address" or "mbox_property(): ioctl_set_msg failed: Inappropriate ioctl for device"](#cant-open-device-file-devvcio-no-such-device-or-address-or-mbox_property-ioctl_set_msg-failed-inappropriate-ioctl-for-device)
+  * [Cannot open the vcio device file: No such file or directory](#cannot-open-the-vcio-device-file-no-such-file-or-directory)
+  * [Cannot open the vcio device file: No such device or address](#cannot-open-the-vcio-device-file-no-such-device-or-address)
 * [Problems on exit](#problems-on-exit)
-  * ["rtlsdr_demod_write_reg failed with -1"](#rtlsdr_demod_write_reg-failed-with--1)
+  * [The rtlsdr_demod_write_reg error](#the-rtlsdr_demod_write_reg-error)
 * [Problems during program run](#problems-during-program-run)
   * [Audio bleeding between channels](#audio-bleeding-between-channels)
   * [Audio speed is wrong](#audio-speed-is-wrong)
-  * [Can't use four RTL dongles simultaneously (aka "Failed to submit transfer 12!")](#cant-use-four-rtl-dongles-simultaneously-aka-failed-to-submit-transfer-12)
+  * [Cannot use four RTL-SDR dongles at the same time](#cannot-use-four-rtl-sdr-dongles-at-the-same-time)
 * [Problems with features added by this project](#problems-with-features-added-by-this-project)
 
 ## Visualizing RF spectrum
@@ -65,7 +65,10 @@ These are other possible causes:
   the setting `gpu_mem`, remove it. Then save the file and reboot the Raspberry
   Pi.
 
-### "Can't open device file /dev/vcio: No such file or directory"
+### Cannot open the vcio device file: No such file or directory
+
+The full message is "Can't open device file /dev/vcio: No such file or
+directory".
 
 The program uses the device node `/dev/vcio` to connect to the Broadcom
 VideoCore IV GPU. If it does not exist, make it:
@@ -87,7 +90,12 @@ sudo mknod /dev/vcio c 249 0
 
    If the output of `grep` shows a different number, use that number.
 
-### "Can't open device file /dev/vcio: No such device or address" or "mbox_property(): ioctl_set_msg failed: Inappropriate ioctl for device"
+### Cannot open the vcio device file: No such device or address
+
+The full message is one of these:
+
+* "Can't open device file /dev/vcio: No such device or address"
+* "mbox_property(): ioctl_set_msg failed: Inappropriate ioctl for device"
 
 The device node `/dev/vcio` exists, but its major number is possibly incorrect:
 
@@ -102,7 +110,7 @@ the correct number. If it is different, delete the device node
 
 ## Problems on exit
 
-### "rtlsdr_demod_write_reg failed with -1"
+### The rtlsdr_demod_write_reg error
 
 When you stop the program (for example with Ctrl+C), there is a segmentation
 fault, or errors such as these:
@@ -193,7 +201,7 @@ section, or make it a comment. RTLSDR-Airband then automatically selects a rate
 that the device supports. If you want to use a different rate, make sure that
 the hardware supports it. RTLSDR-Airband does not examine this.
 
-### Can't use four RTL dongles simultaneously (aka "Failed to submit transfer 12!")
+### Cannot use four RTL-SDR dongles at the same time
 
 If you use four or more RTL-SDR dongles, it is possible that only three of them
 operate correctly. The waterfalls of the others do not change, and there is no
