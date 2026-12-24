@@ -1,24 +1,26 @@
 ***
 
-**Note:** upstream RTLSDR-Airband v7.0.0 removed the MiriSDR driver, so it is
-not in this fork from v7.1.0 on either. To use a Mirics device, run a build
-older than that, or use SoapySDR with a suitable plugin. `rtl_airband -v`
-lists `mirisdr` on its `Features:` line when the driver is compiled in.
+**Note:** The original project removed the MiriSDR driver in its v7.0.0. For this
+reason, this project does not have the driver in v7.1.0 and later. To use a Mirics
+device, use an older version, or use SoapySDR with an applicable plugin. If a build
+includes the driver, `rtl_airband -v` shows `mirisdr` on the `Features:` line.
 
 ***
 
-libmirisdr-4 is an open-source alternative to SDRPlay binary driver (Mirics is
-the chipset brand which SDRPlay RSPs are based on). However, as of December
-2017, it works properly with RSP1 only. For other RSP types (RSP2, RSP/1A) gain
-control does not work too well, so the better option is to use SoapySDR with
-SoapySDRPlay plugin and SDRPlay native closed source driver. libmirisdr-4
-should work fine for RSP1 and various Mirics-based DVB-T dongles which are
-detected as RSP1 device.
+libmirisdr-4 is an open-source alternative to the binary driver from SDRPlay. (The
+SDRPlay RSP devices use a chipset with the brand name Mirics.) In December 2017,
+libmirisdr-4 operated correctly only with the RSP1:
+
+* For the RSP1, and for Mirics-based DVB-T dongles that identify themselves as an
+  RSP1, libmirisdr-4 is satisfactory.
+* For other RSP types (RSP2, RSP1A), the gain control does not operate well. For
+  these devices, use SoapySDR with the SoapySDRPlay plugin and the closed-source
+  driver from SDRPlay.
 
 ## Syntax
 
-Configuration of MiriSDR device looks as follows. Settings which are commented
-out with `#` are optional and their default values are shown.
+This is the configuration of a MiriSDR device. A `#` at the start of a line
+identifies an optional setting, and the line shows its default value.
 
 ```text
 devices:
@@ -37,38 +39,38 @@ devices:
 });
 ```
 
-## Explanation of keywords
+## Explanation of settings
 
-* `type` (string, required) - indicates the receiver type
-* One of the following is required, if both are given, `serial` takes priority:
-  * `serial` (string) - serial number of the MiriSDR device. The advantage over
-    `index` is that this number does not change across reboots or when
-    reconnecting dongles in different order.
-  * `index` (integer) - index number of the MiriSDR device.
-* `gain` (int, required) - the gain value to be set on the device. Use `miri_sdr`
-  tool supplied with libmirisdr-4 to find out the range for your device.
-* `correction` (integer, optional) - use this if your dongle has a non-zero
-  frequency tuning error, which requires correcting. libmirisdr-4 library
-  currently lacks support for configuring correction in ppm. You can pass the
-  appropriate value in Hertz instead. If your receiver tunes too high, the
-  value shall be positive, and negative otherwise. Default is 0.
-* `mode` (string, optional) - takes one of two values: "multichannel" or
-  "scan". The default is "multichannel".
-* `sample_rate` ([[frequency|General configuration file structure#specifying-frequency-values]],
-  optional) - the sampling rate to be configured on the device. This is equal
-  to the bandwidth which the device working in multichannel mode will cover.
-  The default is 2.56 Msps. Values up to about 8.96 Msps usually work well,
-  which gives about 9 MHz of bandwidth (ie. plus and minus 4.5 MHz from the
-  center frequency). However the receiver loses sensitivity at the band edges,
-  so in practice maximum usable bandwidth is about 7 MHz. This is the frequency
-  range in which your channels of interest must fit in order to be received
-  in multichannel mode.
-* `num_buffers` (integer, optional) - number of memory buffers to allocate for 
-  USB transfers. The default is 10. If you use more than three dongles
-  simultaneously or you get error messages like "Failed to submit transfer 12!"
-  you may need to lower this value.
-* `centerfreq` ([[frequency|General configuration file structure#specifying-frequency-values]],
-  required in multichannel mode) - the center frequency which the dongle shall
-  be tuned to. Required in multichannel mode, ignored in scan mode.
-* `tau` (int, optional) - Device value, overrides global value if set, can be
-  overridden at per-channel level, see [NFM deemphasis](NFM-deemphasis)
+* `type` (string, required) - The type of the device.
+* One of these two settings is necessary. If you set the two of them,
+  RTLSDR-Airband uses `serial`:
+  * `serial` (string) - The serial number of the MiriSDR device. This number does
+    not change after a reboot, or if you connect the devices in a different
+    sequence. For this reason, `serial` is better than `index`.
+  * `index` (integer) - The index number of the MiriSDR device.
+* `gain` (integer, required) - The gain of the device. To find the range for your
+  device, use the `miri_sdr` program, which is part of libmirisdr-4.
+* `correction` (integer, optional) - The correction for the frequency error of the
+  device. The libmirisdr-4 library cannot set a correction in ppm, so use a value in
+  hertz. If the device tunes too high, use a positive value. If it tunes too low,
+  use a negative value. The default is 0.
+* `mode` (string, optional) - The mode of the device, `"multichannel"` or `"scan"`.
+  The default is `"multichannel"`.
+* `sample_rate` ([frequency](General-configuration-file-structure#specifying-frequency-values),
+  optional) - The sample rate of the device. In multichannel mode, this is also the
+  bandwidth that the device receives, and all your channels must be in it.
+  * The default is 2.56 Msps.
+  * Values up to approximately 8.96 Msps usually operate well. This gives a
+    bandwidth of approximately 9 MHz (4.5 MHz on each side of the center frequency).
+  * The sensitivity of the device decreases at the edges of the band. For this
+    reason, the largest bandwidth that you can use is approximately 7 MHz.
+* `num_buffers` (integer, optional) - The number of memory buffers for USB
+  transfers. The default is 10. It can be necessary to decrease this value if you
+  use more than three devices at the same time, or if you get errors such as "Failed
+  to submit transfer 12!".
+* `centerfreq` ([frequency](General-configuration-file-structure#specifying-frequency-values),
+  required in multichannel mode) - The center frequency of the device. In scan mode,
+  RTLSDR-Airband ignores this setting.
+* `tau` (integer, optional) - The value for this device. It overrides the global
+  value, and a value in a channel section overrides it. Refer to
+  [[NFM deemphasis]].

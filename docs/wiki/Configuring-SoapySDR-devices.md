@@ -1,20 +1,19 @@
-In order to be usable in RTLSDR-Airband, the SoapySDR device must support at
-least one of the following sample formats:
+RTLSDR-Airband can use a SoapySDR device only if the device supports one or more
+of these sample formats:
 
 * CU8 (complex unsigned 8-bit)
 * CS8 (complex signed 8-bit)
 * CS16 (complex signed 16-bit)
 * CF32 (complex float 32-bit)
 
-RTLSDR-Airband chooses the appropriate format automatically, preferring the
-native format (to avoid costly reconversion) and then 8-bit formats (for lower
-CPU usage).
+RTLSDR-Airband selects the format automatically. Its first selection is the native
+format of the device, because then no conversion is necessary. Its second selection
+is an 8-bit format, because this uses less CPU time.
 
 ## Syntax
 
-Configuration of any device supported by SoapySDR looks as follows. Settings
-which are commented out with `#` are optional and their default values are
-shown.
+This is the configuration of a SoapySDR device. A `#` at the start of a line
+identifies an optional setting, and the line shows its default value.
 
 ```text
 devices:
@@ -34,109 +33,104 @@ devices:
 });
 ```
 
-## Explanation of keywords
+## Explanation of settings
 
-* `type` (string, required) - indicates the device type (**Note:** this should
-  always be equal to "soapysdr", regardless of the actual type and model of the
-  hardware).
-* `device_string` (string) - a string consisting of comma-separated
-  `variable=value` stanzas. It sets the driver to be used and all necessary
-  parameters required to identify and use the device. RTLSDR-Airband does not
-  care what you put in here - if SoapySDR library is able to make any sense out
-  of it, then it should work. Use the SoapySDRUtil program to find out your
-  devices and all parameters which can be put into device_string. Or scroll
-  down below for some examples.
-* `channel` (integer, optional) - identifies the physical channel on the device
-  which is to be used for reception. Most devices only support channel number
-  0, which is the default.
-* `gain` (optional) - the gain value to be set on the device. If this setting
-  is omitted, automatic gain control (AGC) is enabled on the device. This
-  setting comes in two variants (both shown in the above example):
-  * `gain = 25.0` - just do whatever is necessary to set the device gain to the
-  given value. Many SDR devices have individual components with separate gain
-  knobs. If this is the case, SoapySDR will attempt to distribute the given
-  gain value across available gain components automatically.
-  * `gain = "LNA=15,MIX=15,VGA=5"` - configures gain for each component
-  separately. This gives better control and might be very handy in case when
-  automation does not perform well enough. To find out all gain components of
-  your device and supported value ranges, use `SoapySDRUtil
-  --probe="driver=<driver_name>"` command.
-* `correction` (float, optional) - use this if your device has a non-zero
-  frequency tuning error, which requires correcting. Put correction value in
-  ppm here. If the device tunes too high, this value shall be positive and
-  negative otherwise. Default is 0.0.
-* `antenna` (string, optional) - if the device has several antenna ports, you
-  can select the desired one with this setting.
-* `mode` (string, optional) - takes one of two values: "multichannel" or
-  "scan". The default is "multichannel".
-* `sample_rate` ([[frequency|General configuration file structure#specifying-frequency-values]],
-  optional) - the sampling rate to be configured on the device. This is equal
-  to the bandwidth which the device working in multichannel mode will cover. If
-  this setting is absent, RTLSDR-Airband checks for sample rates supported by
-  the device and chooses the closest value to 2.56 Msps.
-* `centerfreq` ([[frequency|General configuration file structure#specifying-frequency-values]],
-  required in multichannel mode) - the center frequency which the dongle shall
-  be tuned to. Required in multichannel mode, ignored in scan mode.
-* `tau` (int, optional) - Device value, overrides global value if set, can be
-  overridden at per-channel level, see [NFM deemphasis](NFM-deemphasis)
-* `reserve_channels` (integer, optional, **fork-only**) - room for this many
-  extra channels to be added later without a restart. See
-  [[Live reconfiguration via control socket]]. Not allowed in scan mode.
+* `type` (string, required) - The type of the device. **Note:** For all SoapySDR
+  devices, this value must be `"soapysdr"`. The type and the model of the hardware
+  have no effect on it.
+* `device_string` (string) - A list of `variable=value` items with commas between
+  them. It selects the driver and the device. RTLSDR-Airband does not examine this
+  string, but sends it to the SoapySDR library. To find your devices and the
+  variables that you can use, use the SoapySDRUtil program. Refer also to
+  [Device string examples](#device-string-examples).
+* `channel` (integer, optional) - The number of the physical channel on the device.
+  Most devices have only channel 0, which is the default.
+* `gain` (optional) - The gain of the device. If you do not set it, the automatic
+  gain control (AGC) of the device is enabled. There are two formats:
+  * `gain = 25.0` - Sets the total gain. Many SDR devices have two or more gain
+    components. For these devices, SoapySDR automatically divides the gain between
+    the components.
+  * `gain = "LNA=15,MIX=15,VGA=5"` - Sets the gain of each component. This gives you
+    more control, if the automatic procedure is not satisfactory. To find the
+    components of your device and their ranges, use the command
+    `SoapySDRUtil --probe="driver=<driver_name>"`.
+* `correction` (float, optional) - The correction for the frequency error of the
+  device, in ppm. If the device tunes too high, use a positive value. If it tunes
+  too low, use a negative value. The default is 0.0.
+* `antenna` (string, optional) - The antenna port, if the device has more than one.
+* `mode` (string, optional) - The mode of the device, `"multichannel"` or `"scan"`.
+  The default is `"multichannel"`.
+* `sample_rate` ([frequency](General-configuration-file-structure#specifying-frequency-values),
+  optional) - The sample rate of the device. In multichannel mode, this is also the
+  bandwidth that the device receives. If you do not set it, RTLSDR-Airband selects
+  the rate nearest to 2.56 Msps from the rates that the device supports.
+* `centerfreq` ([frequency](General-configuration-file-structure#specifying-frequency-values),
+  required in multichannel mode) - The center frequency of the device. In scan mode,
+  RTLSDR-Airband ignores this setting.
+* `tau` (integer, optional) - The value for this device. It overrides the global
+  value, and a value in a channel section overrides it. Refer to
+  [[NFM deemphasis]].
+* `reserve_channels` (integer, optional, **added by this project**) - The number of
+  channels that you can add later without a restart. You cannot use this setting in
+  scan mode. Refer to [[Live reconfiguration via control socket]].
 
-**Fork note:** [[Automatic PPM correction]] supports RTL-SDR devices only; a
-SoapySDR device with `auto_ppm` is rejected at startup. SoapySDR support has
-to be compiled in: check that `rtl_airband -v` lists `soapysdr` on its
-`Features:` line (see [[Checking which build you are running|Running#checking-which-build-you-are-running]]).
+**Added by this project:** [[Automatic PPM correction]] supports only RTL-SDR
+devices. If a SoapySDR device has the setting `auto_ppm`, RTLSDR-Airband rejects the
+configuration when it starts.
 
-**Note:** RTLSDR-Airband does not check if configured values are actually
-supported by the hardware, assuming that you know what you are doing. This
-applies to the channel number, gain, correction, centerfreq and sample rate.
-For example, if the configured sample rate is not supported, either the device
-initialization will fail or the device will run at a different sample rate than
-the program thinks it does, which will result in strange problems (wrong audio
-speed at best). This is intentional - for example, Airspy Mini unofficially
-supports sampling rate of 10 Msps. This rate is not reported by the driver, but
-it can be set and used. Had RTLSDR-Airband returned an error because of an
-unsupported sampling rate, using the sampling rate of 10 Msps would not be
-possible.
+**Note:** RTLSDR-Airband has SoapySDR support only if you compiled it with this
+support. If it does, `rtl_airband -v` shows `soapysdr` on the `Features:` line. Refer
+to [Checking which build you are running](Running#checking-which-build-you-are-running).
 
-The correct way is to probe the device using SoapySDRUtil and pick correct
-values from its output.
+**Note:** RTLSDR-Airband does not make sure that the hardware supports the values in
+the configuration. This applies to the channel number, the gain, the correction, the
+center frequency and the sample rate. For example, if the device does not support
+the sample rate, one of these conditions occurs:
+
+* The device does not start.
+* The device operates at a different sample rate from the one that RTLSDR-Airband
+  uses. This causes unusual problems, for example an incorrect audio speed.
+
+There is a reason for this behavior. For example, the Airspy Mini can operate at
+10 Msps, but its driver does not include this rate in the list of supported rates. If
+RTLSDR-Airband rejected rates that are not in the list, you could not use this rate.
+
+To find the correct values, use SoapySDRUtil to get the data of the device.
 
 ## Device string examples
 
-Here is how to use RTLSDR dongle via SoapySDR library with SoapyRTLSDR plugin:
+An RTL-SDR dongle through the SoapySDR library, with the SoapyRTLSDR plugin:
 
 ```text
 device_string = "driver=rtlsdr,rtl=0";
 ```
 
-Same thing, but identifying the device with its serial number:
+The same dongle, identified by its serial number:
 
 ```text
 device_string = "driver=rtlsdr,serial=00000349";
 ```
 
-Using non-default number of RTLSDR buffers:
+A different number of RTL-SDR buffers:
 
 ```text
 device_string = "driver=rtlsdr,serial=00000349,buffers=10";
 ```
 
-Using SDRPlay RSP1 identified by serial number, with RF Gain Select knob set to
-3:
+An SDRPlay RSP1, identified by its serial number, with an RF gain selection of 3:
 
 ```text
 device_string = "driver=sdrplay,hardware=46493836302,rfgain_sel=3";
 ```
 
-Using Airspy:
+An Airspy:
 
 ```text
 device_string = "driver=airspy,device_id=0";
 ```
 
-Using RTLSDR dongle connected to another machine (needs SoapyRemote installed and running):
+An RTL-SDR dongle that is connected to a different computer (SoapyRemote must be
+installed and must operate on that computer):
 
 ```text
 device_string = "remote=10.0.0.5,driver=remote,remote:timeout=100000,remote:driver=rtlsdr,rtl=0";

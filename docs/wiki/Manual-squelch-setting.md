@@ -1,26 +1,22 @@
-Squelch in RTLSDR-Airband is the same feature that you have in every analog
-scanner. When the signal level drops below a certain value, the squelch closes,
-ie. the signal gets muted.
+The squelch in RTLSDR-Airband has the same function as in an analog scanner. When the
+signal level is less than a set value, the squelch closes and the audio stops.
 
-RTLSDR-Airband uses automatic squelch by default. It constantly estimates the
-noise floor level in each channel and opens when the signal level exceeds the
-noise level estimate by about 10 dB. For proper operation it requires each
-channel to have a period of silence every now and then (and it means radio
-silence, not microphone silence - if the carrier is being transmitted, it's not
-a silence, even if nobody is speaking).
+By default, the squelch is automatic. RTLSDR-Airband continuously calculates the
+noise floor of each channel. The squelch opens when the signal level is approximately
+10 dB higher than the noise floor. To operate correctly, the automatic squelch must
+have some time without a signal on each channel. If the carrier is on but no person
+speaks, there is still a signal.
 
-This approach works fine for most cases. However there are channels which
-transmit continuously, like ATIS (automatic airport information) or AWOS
-(weather information). If these are your channels of interest, you might find
-it necessary to set squelch manually. This can be done in two ways:
+This is satisfactory for most channels. But some stations transmit continuously, for
+example ATIS (automatic airport information) or AWOS (weather information). For these
+channels, it can be necessary to set the squelch manually. There are two settings:
 
-* `squelch_threshold` (integer, <= 0) - specifies the minimum signal level (in
-  dBFS) that should cause the squelch to open.
-* `squelch_snr_threshold` (integer or float, >= 0) - specifies the minimum
-  signal-to-noise ratio (in dB) that should cause the squelch to open
+* `squelch_threshold` (integer, 0 or less) - The minimum signal level (in dBFS) that
+  opens the squelch. With the value 0, the squelch is automatic.
+* `squelch_snr_threshold` (integer or float, 0 or more) - The minimum signal-to-noise
+  ratio (in dB) that opens the squelch.
 
-These options are configurable per channel. Do not use them both simultaneously.
-Only one of them should be specified for the given channel.
+You can set these for each channel. Do not use the two settings on the same channel.
 
 ## Multichannel mode
 
@@ -40,20 +36,18 @@ channels: (
 );
 ```
 
-There are two channels in the above example:
+The example has two channels:
 
-* The first channel is configured such that the squelch opens whenever the
-  signal level exceeds -30 dBFS (decibels related to the full scale of the
-  analog-to-digital converter, where 0 dBFS is maximum value possible and
-  everything below it is negative). In order to keep the squelch open all the
-  time, just set this value sufficiently low, so that it is always below the
-  noise floor level (-80 dBFS for example).
-* The second channel is configured such that the squelch opens whenever the
-  signal level is 20.5 dB higher than the noise floor (which is computed
-  dynamically). As the default value for this option is 9.54 dB, setting it to
-  20.5 dB causes the squelch to be less sensitive than normal (ie. it will open
-  only on strong transmissions). Setting `squelch_snr_threshold` causes the
-  squelch to be open all the time.
+* On the first channel, the squelch opens when the signal level is more than
+  -30 dBFS. The unit dBFS is relative to the full scale of the analog-to-digital
+  converter. The maximum possible value is 0 dBFS, and all other values are negative.
+  To keep the squelch open all the time, set a value that is always below the noise
+  floor, for example -80.
+* On the second channel, the squelch opens when the signal level is 20.5 dB higher
+  than the noise floor, which RTLSDR-Airband continuously calculates. The default is
+  9.54 dB, so with 20.5 dB the squelch is less sensitive than usual and opens only
+  for strong transmissions. To keep the squelch open all the time, set
+  `squelch_snr_threshold` to 0.
 
 ## Scan mode
 
@@ -70,35 +64,31 @@ channels: (
 );
 ```
 
-In scan mode, squelch can be configured in four ways:
+In scan mode, there are four ways to set the squelch:
 
-* `squelch_threshold = -30;` - this sets the squelch threshold to -30 dBFS for
-  all scanned frequencies.
-* `squelch_threshold = ( -30, -25, 0, -35 );` - this sets the squelch
-  threshold separately for each scanned frequency. The order of threshold
-  values is the same as the order of frequencies on the `freqs` list (of course
-  the length of squelch list shall be no less than the length of freqs). A
-  value of 0 means that auto squelch shall be used for this frequency.
-* `squelch_snr_threshold = 20.5;` - sets the squelch SNR threshold to 20.5 dB for
-  all scanned frequencies.
-* `squelch_snr_threshold = ( 30, 5, 0, -1.0 );` - this sets the squelch
-  SNR threshold separately for each scanned frequency. A value of zero sets
-  the squelch to be open all the time. A value of -1.0 (the only negative value
-  allowed) skips the squelch SNR threshold configuration for a particular
-  channel (ie. keeps the SNR threshold at the default value).
+* `squelch_threshold = -30;` - Sets the threshold to -30 dBFS for all frequencies.
+* `squelch_threshold = ( -30, -25, 0, -35 );` - Sets a threshold for each frequency.
+  The sequence is the same as in the `freqs` list. This list must have as many values
+  as `freqs`, or more. With the value 0, the squelch is automatic for that frequency.
+* `squelch_snr_threshold = 20.5;` - Sets the signal-to-noise threshold to 20.5 dB for
+  all frequencies.
+* `squelch_snr_threshold = ( 30, 5, 0, -1.0 );` - Sets a signal-to-noise threshold for
+  each frequency. With the value 0, the squelch is open all the time. With the value
+  -1.0, the frequency keeps the default threshold. No other negative value is
+  permitted.
 
 ## How to find the proper squelch value
 
-When working in multichannel mode, first set the `squelch_threshold` to some
-low value, for example -80. This should cause the squelch to be always open.
-[[Run the program in the foreground|Running#running-in-foreground]]
-and observe signal level in the textual waterfall of that channel. Then guess
-the value which will work for your case (of course it should be lower than the
-typical signal level in the channel) and put it in the config file.
+In multichannel mode:
 
-In scan mode you can't set the squelch very low, as it will block the scanner,
-so use trial and error to find out a value which is high enough and then
-finetune it. Try using the simpler config variant first (ie. common threshold
-value for all frequencies). Use the advanced variant only if the first one does
-not perform well.
+1. Set `squelch_threshold` to a low value, for example -80. This keeps the squelch
+   open all the time.
+2. [Start the program in the foreground](Running#running-in-foreground).
+3. Monitor the signal level in the waterfall of the channel.
+4. Select a value that is lower than the usual signal level of the channel.
+5. Write this value in the configuration file.
 
+In scan mode, do not use a very low value, because it stops the scan. Try different
+values until you find one that is sufficiently high. Then make small adjustments.
+First, use one value for all frequencies. Use a list only if one value is not
+satisfactory.
