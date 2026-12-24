@@ -34,6 +34,32 @@ channel, and nothing between transmissions. If you do not set `label`, it shows
 the frequency (for example "128.225 MHz"). This is the same as for
 `send_scan_freq_tags`.
 
+## Text between transmissions
+
+In v7.7.0 and later, you can show a text between transmissions. Set
+`tx_tag_idle_text` in the same output:
+
+```text
+outputs: (
+  {
+    type = "icecast";
+    (...)
+    send_tx_tags = true;
+    tx_tag_idle_text = "Scanning";
+  }
+);
+```
+
+The stream shows this text after the start of the program and after each
+transmission. The delay of `shout_metadata_delay` also applies to it. You can
+use this setting on a channel and on a mixer.
+
+`tx_tag_idle_text` must be a string, and the output must have
+`send_tx_tags = true`. If not, there is a configuration error.
+
+If you do not set it, RTLSDR-Airband clears the song title after each
+transmission.
+
 ## Enabling on a mixer
 
 A mixer (refer to [[Configuring mixers]]) puts more than one channel into one
@@ -69,6 +95,11 @@ versions, the thread that makes the audio also sent the updates. A slow server
 could then cause a short gap in the audio at the start and the end of each
 transmission. A server that was not available had the same effect. Now the
 updates have no effect on the audio.
+
+Icecast 2.5 rejected all the metadata updates of versions before v7.7.0. The
+audio was correct, but the song title did not change. In v7.7.0 and later, the
+updates operate with Icecast 2.4 and 2.5. If the output uses `tls`, Icecast 2.5
+continues to reject them.
 
 If there are more updates than the server can accept, RTLSDR-Airband sends only
 the newest one. Two metrics count the updates that did not get to the server

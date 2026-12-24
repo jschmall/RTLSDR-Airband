@@ -1,6 +1,6 @@
 # Overview
 
-This manual describes RTLSDR-Airband v7.4.1.
+This manual describes RTLSDR-Airband v7.7.0.
 
 RTLSDR-Airband receives analog radio voice channels and makes audio streams from
 them. It sends each stream to one or more outputs, for example to an internet
@@ -56,6 +56,8 @@ identifies the pages and settings that the original project does not have.
 * USB transfers for RTL-SDR dongles with a size that agrees with the sample rate
   (`buffer_size`), and the `bandwidth` of the tuner. Refer to
   [[Configuring RTLSDR devices]].
+* An FM demodulator that you can select (`fm_demod`). Refer to
+  [FM demodulator](Configuring-Global-settings#fm-demodulator).
 * Log lines in JSON format (`-j`), and SIGHUP to load the configuration again.
   Refer to [[Running]].
 

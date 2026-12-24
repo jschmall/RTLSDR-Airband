@@ -239,6 +239,9 @@ corrected all of them:
 * A statistics file on a file system that stops, in versions before v7.4.1. This
   can occur during the backup of a virtual machine. Refer to
   [[Channel usage statistics]].
+* A mixer with an input that stopped, in versions before v7.6.0. This caused
+  `input_overrun_count` to increase for the other inputs. Refer to
+  [[Cross-instance mixer input]].
 
 If there are overruns in a newer version, compare `buffer_underrun_count` and
 `process_cpu_seconds_total` (refer to [[Channel usage statistics]]). They show

@@ -183,17 +183,19 @@ The default is plain text.
 ## Checking which build you are running
 
 The command `rtl_airband -v` shows the version. A build of this project also
-shows a second line with its features:
+shows its features and the librtlsdr library that it uses:
 
 ```text
 $ rtl_airband -v
-RTLSDR-Airband version 7.4.1
-Features: fork control_socket device_status reserve mixer_remote send_tx_tags stats_http json_log post_write_script auto_ppm usb_chunk_sizing auto_ppm_voting rdio_scanner nfm
+RTLSDR-Airband version 7.7.0
+Features: fork control_socket device_status reserve mixer_remote send_tx_tags stats_http json_log post_write_script auto_ppm usb_chunk_sizing auto_ppm_voting tx_tag_idle_text rdio_scanner nfm fm_demod
+librtlsdr: /usr/lib/x86_64-linux-gnu/librtlsdr.so.2.0.1 (pkg-config at build: 2.0.1)
 ```
 
-The line always starts with `fork`. The features of this project are next, and
-the optional parts of the build are last (`rdio_scanner`, `soapysdr`,
-`pulseaudio`, `nfm`, and `mirisdr` before v7.1.0).
+The `Features:` line always starts with `fork`. The features of this project are
+next, and the optional parts of the build are last (`rdio_scanner`, `soapysdr`,
+`pulseaudio`, `nfm`, and `mirisdr` before v7.1.0). A build with NFM support also
+shows `fm_demod`.
 
 Use this line to identify a build, because the version number is not sufficient.
 This project and the original project use the same `vN.x` numbers. Some tags
@@ -202,6 +204,19 @@ of the original project does not show a `Features:` line.
 
 A new version can add names to this line, but never changes or removes them. As
 a result, you can use the names in scripts.
+
+The `librtlsdr:` line (v7.6.0 and later) is only in builds with RTL-SDR support.
+The log also shows it when the program starts. It contains:
+
+* The path of the library file that the program uses. If the library is a part of
+  the binary, the line shows `static`.
+* The version of the library that CMake found during the build.
+
+This is important because the library has an effect on the signal level. The
+library of a Linux distribution and the library of RTL-SDR Blog can give
+different levels for the same `gain`. The difference can be some dB. If the
+levels change after an update, compare this line with the line of the previous
+build.
 
 ## Reloading Configuration with SIGHUP
 
