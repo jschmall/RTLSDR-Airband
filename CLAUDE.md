@@ -23,14 +23,14 @@ Keep the local delta small and well understood.
 
 ### Fork delta: see [`FORK-DELTA.md`](FORK-DELTA.md)
 
-The full record of every local change (61 numbered items: what changed, why, files, tests, gotchas) lives in
+The full record of every local change (62 numbered items: what changed, why, files, tests, gotchas) lives in
 `FORK-DELTA.md`. It is long, so do not read it whole. Before you change an area below, read that section of the
 file (search it for the item number or a file name you are touching). Items keep their numbers; references like
 "item 42" in code comments, README.md and CHANGELOG.md (including older "CLAUDE.md item N") point there.
 
 | Area | Items |
 |---|---|
-| [File & call-upload outputs (post_write_script, native rdio-scanner uploads)](FORK-DELTA.md#file--call-upload-outputs-post_write_script-native-rdio-scanner-uploads) | 1, 4, 5, 12, 13, 18, 25 |
+| [File & call-upload outputs (post_write_script, native rdio-scanner uploads)](FORK-DELTA.md#file--call-upload-outputs-post_write_script-native-rdio-scanner-uploads) | 1, 4, 5, 12, 13, 18, 25, 64 |
 | [UDP stream output](FORK-DELTA.md#udp-stream-output) | 2, 3, 6, 9, 11 |
 | [Icecast](FORK-DELTA.md#icecast) | 10, 26, 49, 59, 60, 61 |
 | [Observability / metrics](FORK-DELTA.md#observability--metrics) | 8, 19, 22, 23, 24 |
@@ -42,7 +42,7 @@ file (search it for the item number or a file name you are touching). Items keep
 | [Demodulation](FORK-DELTA.md#demodulation) | 52 |
 | [FFT bin selection](FORK-DELTA.md#fft-bin-selection) | 53, 54, 55, 56, 57, 58 |
 
-A new fork change gets the next free number (62) under the matching heading in `FORK-DELTA.md`.
+A new fork change gets the next free number (65; open branches use 62 and 63) under the matching heading in `FORK-DELTA.md`.
 The 2026 UDP "pacing" investigation is under "Resolved issues" in the same file.
 
 ### Do not import from `yegors`

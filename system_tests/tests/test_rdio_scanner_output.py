@@ -18,11 +18,17 @@ below the 0.5s idle-close threshold and leave the transmission file open
 Parametrized over all provided binaries (non-NFM and NFM if available).
 """
 
+import shutil
+import tempfile
+import time
 from pathlib import Path
 
+import pytest
 from conftest import BinaryUnderTest, run_rtl_airband
 from helpers import config_writer, iq_generator
+from helpers.control_socket_client import send_command, wait_for_socket
 from helpers.fake_rdio_scanner_server import FakeRdioScannerServer
+from helpers.interactive_runner import run_rtl_airband_interactive
 
 SAMPLE_RATE = 2_048_000
 CENTERFREQ_HZ = 120_000_000
@@ -31,6 +37,7 @@ AUDIO_TONE_HZ = 1_000
 DURATION_S = 10.0
 TOTAL_IQ_DURATION_S = DURATION_S + 2 * iq_generator.NOISE_PAD_S  # 12 s
 TIMEOUT_S = TOTAL_IQ_DURATION_S * 3 + 30  # 66 s
+APPEND_AT_S = 2.0  # how far into the run the live channel add happens
 
 API_KEY = "test-api-key"
 TALKGROUP_ID = 12345
@@ -51,6 +58,33 @@ def pytest_generate_tests(metafunc):
         )
 
 
+def _rdio_scanner_block(output_dir: Path, port: int) -> str:
+    """A "file" output entry that uploads each transmission to the fake server."""
+    return "\n".join(
+        [
+            "        {",
+            '          type = "file";',
+            f'          directory = "{output_dir}";',
+            '          filename_template = "rdio_test";',
+            "          split_on_transmission = true;",
+            "          rdio_scanner: {",
+            '            server = "127.0.0.1";',
+            f"            port = {port};",
+            f'            api_key = "{API_KEY}";',
+            f"            talkgroup_id = {TALKGROUP_ID};",
+            f"            system_id = {SYSTEM_ID};",
+            f'            system_label = "{SYSTEM_LABEL}";',
+            f'            talkgroup_label = "{TALKGROUP_LABEL}";',
+            f"            source_id = {SOURCE_ID};",
+            "            delete_after_upload = false;",
+            "            timeout_ms = 5000;",
+            "            max_retries = 0;",
+            "          };",
+            "        }",
+        ]
+    )
+
+
 def test_rdio_scanner_output(
     binary_under_test: BinaryUnderTest,
     test_output_dir: Path,
@@ -68,29 +102,7 @@ def test_rdio_scanner_output(
     freq_hz = CENTERFREQ_HZ + CHANNEL_OFFSET_HZ
 
     with FakeRdioScannerServer() as server:
-        rdio_scanner_block = "\n".join(
-            [
-                "        {",
-                '          type = "file";',
-                f'          directory = "{test_output_dir}";',
-                '          filename_template = "rdio_test";',
-                "          split_on_transmission = true;",
-                "          rdio_scanner: {",
-                '            server = "127.0.0.1";',
-                f"            port = {server.port};",
-                f'            api_key = "{API_KEY}";',
-                f"            talkgroup_id = {TALKGROUP_ID};",
-                f"            system_id = {SYSTEM_ID};",
-                f'            system_label = "{SYSTEM_LABEL}";',
-                f'            talkgroup_label = "{TALKGROUP_LABEL}";',
-                f"            source_id = {SOURCE_ID};",
-                "            delete_after_upload = false;",
-                "            timeout_ms = 5000;",
-                "            max_retries = 0;",
-                "          };",
-                "        }",
-            ]
-        )
+        rdio_scanner_block = _rdio_scanner_block(test_output_dir, server.port)
 
         config_writer.write_config(
             config_path=config_path,
@@ -141,3 +153,84 @@ def test_rdio_scanner_output(
     local_mp3 = list(test_output_dir.glob("rdio_test_*.mp3"))
     assert local_mp3, "Local split_on_transmission MP3 file not found on disk"
     assert local_mp3[0].stat().st_size > 0
+
+
+@pytest.fixture
+def short_socket_dir():
+    """A short-path temp directory for just the control socket file (AF_UNIX length cap)."""
+    d = tempfile.mkdtemp(prefix="rtla_")
+    try:
+        yield Path(d)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_first_rdio_scanner_channel_added_live_uploads(
+    binary_under_test: BinaryUnderTest,
+    test_output_dir: Path,
+    cache_dir: Path,
+    short_socket_dir: Path,
+) -> None:
+    """No rdio_scanner output at startup: the first one, added with reload_diff, still uploads."""
+    iq_file = iq_generator.get_or_generate_multichannel(
+        offset_a_hz=CHANNEL_OFFSET_HZ,
+        offset_b_hz=-CHANNEL_OFFSET_HZ,
+        audio_hz=AUDIO_TONE_HZ,
+        duration_s=DURATION_S,
+        cache_dir=cache_dir,
+    )
+    config_path = test_output_dir / "rtl_airband.conf"
+    socket_path = short_socket_dir / "control.sock"
+    added_freq_hz = CENTERFREQ_HZ - CHANNEL_OFFSET_HZ
+    plain_channel = {
+        "freq_hz": CENTERFREQ_HZ + CHANNEL_OFFSET_HZ,
+        "split_outputs": [
+            {"directory": str(test_output_dir), "template": "plain", "overrides": {}}
+        ],
+    }
+
+    def write(channels: list[dict]) -> None:
+        config_writer.write_config(
+            config_path=config_path,
+            iq_filepath=iq_file,
+            sample_rate=SAMPLE_RATE,
+            centerfreq_hz=CENTERFREQ_HZ,
+            channels=channels,
+            output_dir=test_output_dir,
+            speedup_factor=1.0,
+            mode="multichannel",
+            control_socket_path=socket_path,
+            reserve_channels=1,
+        )
+
+    with FakeRdioScannerServer() as server:
+        write([plain_channel])
+        with run_rtl_airband_interactive(
+            binary_under_test.path, config_path, shutdown_timeout_s=TIMEOUT_S
+        ):
+            wait_for_socket(socket_path)
+            time.sleep(APPEND_AT_S)
+
+            block = _rdio_scanner_block(test_output_dir, server.port)
+            write(
+                [
+                    plain_channel,
+                    {"freq_hz": added_freq_hz, "extra_output_blocks": [block]},
+                ]
+            )
+            resp = send_command(socket_path, {"cmd": "reload_diff"})
+            assert resp["ok"] is True, resp
+            assert any("added 1 channel" in entry for entry in resp["applied"]), resp
+
+            time.sleep(TOTAL_IQ_DURATION_S)
+
+        requests = server.received_requests
+
+    assert list(
+        test_output_dir.glob("rdio_test_*.mp3")
+    ), "The added channel recorded no transmission, so there was nothing to upload"
+    assert (
+        len(requests) == 1
+    ), f"Expected exactly 1 call-upload request, got {len(requests)}"
+    assert requests[0].get("frequency") == str(added_freq_hz).encode()
+    assert requests[0].get("audio"), "Uploaded audio content is empty"

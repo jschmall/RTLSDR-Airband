@@ -94,6 +94,17 @@ when that change was merged. Upstream #580 then added `fdata->freq = &channel->f
 (for its drop counter), also unguarded; it is set to `NULL` for a mixer's channel here, and the
 counter increment checks it. Watch for this on future upstream changes to the function.
 
+**64. The upload worker also starts when a control socket is configured** (`src/rtl_airband.cpp`,
+`src/rdio_scanner.cpp`). `main()` started the worker only if an output used `rdio_scanner` at
+startup. If `reload_diff` added the first one later, its files were queued and never uploaded, and
+a full queue dropped the oldest. `main()` now starts the worker if `rdio_scanner` is in use or
+`control_socket_path` is set. `rdio_scanner_start()` no longer checks `rdio_scanner_enabled`. That
+check also made the unit test for item 13 pass without a running worker.
+- **Not started on demand**, because output threads would then need a lock around the start, and a
+  late upload could start the worker again after `rdio_scanner_shutdown()`.
+- **Test:** `test_first_rdio_scanner_channel_added_live_uploads` in
+  `system_tests/tests/test_rdio_scanner_output.py`. It fails on v7.7.0.
+
 ### UDP stream output
 
 **2. `sendto` byte-length fix** (`src/udp_stream.cpp`) — `sendto()` was being passed a float
