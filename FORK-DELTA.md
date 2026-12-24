@@ -103,7 +103,7 @@ sends each transmission to Broadcastify Calls. The user guide is [`docs/broadcas
 - **Two threads.** One registers calls (`POST`), the other sends audio (`PUT`). Broadcastify refuses a call 15 s after its end,
   so a slow `PUT` must not delay the next `POST`. The queues have a limit of 100 calls and 32 MB each.
 - **The threads start in `init_output()`, not in `main()`.** A channel that `reload_diff` adds can then be the first one with this
-  output. `rdio_scanner` starts its thread only in `main()` and has a problem there (issue 33 in Forgejo).
+  output. `rdio_scanner` starts its thread in `main()` instead (item 64).
 - **The monotonic clock ends a call, and the wall clock gives its time.** A clock step does not hold or divide a call.
 - **The start time of a call is the end minus the length of the audio.** The silence in a merged call is not in the audio.
   Broadcastify calculates the end as start plus length, and uses it for the 15 s limit.
@@ -113,6 +113,17 @@ sends each transmission to Broadcastify Calls. The user guide is [`docs/broadcas
   corrected key operates after `reload_diff`, without a restart.
 - Tests: `src/test_broadcastify_calls.cpp` and `system_tests/tests/test_broadcastify_calls.py`, with a local server in place of
   Broadcastify. Build with `-DBROADCASTIFY_CALLS=OFF` after a change to this code, because the usual builds do not do it.
+
+**64. The upload worker also starts when a control socket is configured** (`src/rtl_airband.cpp`,
+`src/rdio_scanner.cpp`). `main()` started the worker only if an output used `rdio_scanner` at
+startup. If `reload_diff` added the first one later, its files were queued and never uploaded, and
+a full queue dropped the oldest. `main()` now starts the worker if `rdio_scanner` is in use or
+`control_socket_path` is set. `rdio_scanner_start()` no longer checks `rdio_scanner_enabled`. That
+check also made the unit test for item 13 pass without a running worker.
+- **Not started on demand**, because output threads would then need a lock around the start, and a
+  late upload could start the worker again after `rdio_scanner_shutdown()`.
+- **Test:** `test_first_rdio_scanner_channel_added_live_uploads` in
+  `system_tests/tests/test_rdio_scanner_output.py`. It fails on v7.7.0.
 
 ### UDP stream output
 

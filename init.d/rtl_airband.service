@@ -1,8 +1,8 @@
-# Modified by Jared Schmall, 2026-08-05 to 2026-12-23
+# Modified by Jared Schmall, 2026-08-05 to 2026-12-24
 
 [Unit]
 Description=SDR AM/NFM demodulator
-Documentation=https://github.com/rtl-airband/RTLSDR-Airband/wiki
+Documentation=https://github.com/jschmall/RTLSDR-Airband/wiki
 Wants=network.target  # NOTE: `network-online.target` may be better for some use cases
 After=network.target  # NOTE: `network-online.target` may be better for some use cases
 
