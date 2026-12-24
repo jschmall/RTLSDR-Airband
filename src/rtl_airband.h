@@ -461,6 +461,9 @@ struct channel_t {
     // output_thread()'s own concurrent reads/writes to channel->outputs - see
     // pending_enable_request below for how the control socket actually requests a change.
     std::atomic<bool> enabled;
+    // Config "ppm_reference = false": auto_ppm ignores this channel's carrier offsets. Stored
+    // inverted so that a zero-initialized channel votes.
+    bool ppm_opt_out;
     // Live enable/disable request from the dynamic_reload control socket: -1 = none pending,
     // 0 = disable requested, 1 = enable requested. The control socket thread only ever stores
     // into this (O(1), touches nothing else); output_thread() (src/output.cpp) polls and

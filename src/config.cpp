@@ -570,7 +570,15 @@ string build_mixer_remote_inputs_signature(const libconfig::Setting& mixer_setti
     return serialize_setting(mixer_setting["remote_inputs"]);
 }
 
+static bool channel_opts_out_of_ppm(const libconfig::Setting& chan_setting) {
+    return chan_setting.exists("ppm_reference") && !(bool)chan_setting["ppm_reference"];
+}
+
 bool parse_channel(libconfig::Setting& chan_setting, device_t* dev, int dev_idx, int chan_idx, channel_t* channel) {
+    if (dev->mode == R_SCAN && chan_setting.exists("ppm_reference")) {
+        cerr << "Configuration error: devices.[" << dev_idx << "] channels.[" << chan_idx << "]: ppm_reference is not supported in scan mode (set auto_ppm = false on the device instead)\n";
+        error();
+    }
     for (int k = 0; k < AGC_EXTRA; k++) {
         channel->wavein[k] = 20;
         channel->waveout[k] = 0.5;
@@ -584,6 +592,7 @@ bool parse_channel(libconfig::Setting& chan_setting, device_t* dev, int dev_idx,
     // (bins, dm_dphi, outputs) but starts the channel skipped by the hot loops, so the
     // dynamic_reload control socket can flip it on live without any array resize.
     channel->enabled = chan_setting.exists("enabled") ? (bool)chan_setting["enabled"] : true;
+    channel->ppm_opt_out = channel_opts_out_of_ppm(chan_setting);
     channel->pending_enable_request = -1;
     channel->pending_remove_request = -1;
     channel->removed = false;
@@ -1082,9 +1091,20 @@ int parse_devices(libconfig::Setting& devs) {
                 cerr << "Configuration error: devices.[" << i << "]: auto_ppm_min_voters must be 1 in scan mode\n";
                 error();
             }
-            int const voter_capacity = (devs[i].exists("channels") ? devs[i]["channels"].getLength() : 0) + reserve_channels;
-            if (params.min_voters > voter_capacity) {
-                cerr << "Configuration error: devices.[" << i << "]: auto_ppm_min_voters (" << params.min_voters << ") is more than the device's " << voter_capacity << " channel(s)\n";
+            int voter_capacity = reserve_channels;
+            bool any_opt_out = false;
+            if (devs[i].exists("channels")) {
+                const libconfig::Setting& chans = devs[i]["channels"];
+                for (int j = 0; j < chans.getLength(); j++) {
+                    bool const opt_out = channel_opts_out_of_ppm(chans[j]);
+                    any_opt_out = any_opt_out || opt_out;
+                    voter_capacity += opt_out ? 0 : 1;
+                }
+            }
+            // A scan channel with the key gets parse_channel()'s clearer error instead.
+            if (dev->mode != R_SCAN && params.min_voters > voter_capacity) {
+                cerr << "Configuration error: devices.[" << i << "]: auto_ppm_min_voters (" << params.min_voters << ") is more than the device's " << voter_capacity << " channel(s)"
+                     << (any_opt_out ? " without ppm_reference = false" : "") << "\n";
                 error();
             }
             input_settings_t settings;

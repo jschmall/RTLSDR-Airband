@@ -93,6 +93,17 @@ FILE_OUTPUT = """outputs: ( { type = "file"; directory = "OUTDIR"; filename_temp
             "auto_ppm_min_voters must be 1 in scan mode",
         ),
         (
+            f"""auto_ppm_min_voters = 2; centerfreq = 120.0;
+            channels: ( {{ freq = 120.025; {FILE_OUTPUT} }},
+                        {{ freq = 120.05; ppm_reference = false; {FILE_OUTPUT} }} );""",
+            "auto_ppm_min_voters (2) is more than the device's 1 channel(s) without ppm_reference = false",
+        ),
+        (
+            f"""mode = "scan";
+            channels: ( {{ freqs = ( 120.025, 121.5 ); ppm_reference = false; {FILE_OUTPUT} }} );""",
+            "ppm_reference is not supported in scan mode",
+        ),
+        (
             f"""auto_ppm_deadband_hz = 2000; centerfreq = 120.0;
             channels: ( {{ freq = 120.025; {FILE_OUTPUT} }} );""",
             "auto_ppm_deadband_hz must be between 0 and 1000",
@@ -101,6 +112,8 @@ FILE_OUTPUT = """outputs: ( { type = "file"; directory = "OUTDIR"; filename_temp
     ids=[
         "min_voters_over_capacity",
         "min_voters_in_scan_mode",
+        "min_voters_over_channels_that_vote",
+        "ppm_reference_in_scan_mode",
         "deadband_out_of_range",
     ],
 )

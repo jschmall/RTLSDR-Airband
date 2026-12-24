@@ -308,6 +308,7 @@ TEST_F(DeviceStatusJsonTest, reports_tuning_levels_counters_and_channels) {
     channels[1].freq_count = 1;
     channels[1].enabled = false;
     channels[1].axcindicate = NO_SIGNAL;
+    channels[1].ppm_opt_out = true;
 
     unique_ptr<device_t> dev(new device_t());
     dev->input = &input;
@@ -322,10 +323,10 @@ TEST_F(DeviceStatusJsonTest, reports_tuning_levels_counters_and_channels) {
     EXPECT_NE(json.find("\"driver\":\"rtlsdr\",\"state\":\"running\",\"mode\":\"multichannel\",\"centerfreq\":120000000,\"sample_rate\":2560000"), string::npos) << json;
     EXPECT_NE(json.find("\"gain\":33.8,\"correction\":2,\"bandwidth\":0"), string::npos) << json;
     EXPECT_NE(json.find("\"peak_dbfs\":-6.02,\"clipped_samples\":7,\"buffer_overflows\":3"), string::npos) << json;
-    EXPECT_NE(json.find("{\"index\":0,\"enabled\":true,\"freq_idx\":0,\"squelch_open\":true"), string::npos) << json;
+    EXPECT_NE(json.find("{\"index\":0,\"enabled\":true,\"ppm_reference\":true,\"freq_idx\":0,\"squelch_open\":true"), string::npos) << json;
     EXPECT_NE(json.find("\"label\":\"Tower \\\"A\\\"\""), string::npos) << json;
     EXPECT_NE(json.find("\"freq_offset_hz\":42.0,\"freq_offset_updates\":5"), string::npos) << json;
-    EXPECT_NE(json.find("{\"index\":1,\"enabled\":false,\"freq_idx\":0,\"squelch_open\":false"), string::npos) << json;
+    EXPECT_NE(json.find("{\"index\":1,\"enabled\":false,\"ppm_reference\":false,\"freq_idx\":0,\"squelch_open\":false"), string::npos) << json;
     EXPECT_NE(json.find("\"freq\":120500000,\"label\":null"), string::npos) << json;
     EXPECT_NE(json.find("\"freq_offset_hz\":null,\"freq_offset_updates\":0"), string::npos) << json;
 

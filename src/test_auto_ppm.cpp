@@ -757,6 +757,44 @@ TEST_F(AutoPpmTickTest, removed_and_disabled_channels_do_not_vote) {
     EXPECT_EQ(e[0].frequency, freqs[2].frequency);
 }
 
+TEST_F(AutoPpmTickTest, opted_out_channel_does_not_vote) {
+    channels[1].ppm_opt_out = true;
+    measure(0.0);
+    freqs[1].ppm_offset_hz = (float)(-1.4 * freqs[1].frequency / 1e6);
+    vector<AutoPpmEstimate> e = auto_ppm_collect_estimates(&dev);
+    ASSERT_EQ(e.size(), 2u);
+    EXPECT_EQ(e[0].frequency, freqs[0].frequency);
+    EXPECT_EQ(e[1].frequency, freqs[2].frequency);
+
+    tick();
+    EXPECT_EQ(ap->last.eligible, 2);
+    EXPECT_EQ(ap->last.contributing, 2);
+    EXPECT_NEAR(ap->last.residual_ppm, 0.0, 0.01);
+}
+
+TEST_F(AutoPpmTickTest, holds_and_says_why_when_every_channel_opted_out) {
+    for (int j = 0; j < kChannels; j++) {
+        channels[j].ppm_opt_out = true;
+    }
+    measure(10.0);
+    tick();
+    measure(10.0);
+    tick();
+    EXPECT_EQ(fake_set_count, 0);
+    EXPECT_EQ(ap->last.reason, "every channel has ppm_reference = false");
+}
+
+TEST_F(AutoPpmTickTest, opted_out_channel_does_not_count_toward_min_voters) {
+    ap->params.min_voters = 3;
+    channels[0].ppm_opt_out = true;
+    measure(10.0);
+    tick();
+    measure(10.0);
+    tick();
+    EXPECT_EQ(fake_set_count, 0);
+    EXPECT_EQ(ap->last.reason, "2 voters, need 3");
+}
+
 TEST_F(AutoPpmTickTest, failed_set_correction_is_not_counted) {
     fake_set_fails = true;
     measure(10.0);
