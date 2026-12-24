@@ -69,6 +69,12 @@ An upload does not delay the audio of other outputs. A slow audio upload does no
 
 A channel that you add with `reload_diff` also uploads its calls.
 
+## Do a check of the uploads
+
+The log shows `uploads work on slot M of system N` for the first call that the program sends on a slot. It shows this text
+again after a failure, when the next call is sent. The program does not write a line for each call. To count the calls, use
+the [metrics](#metrics).
+
 ## Problems
 
 | Text in the log | Cause and solution |

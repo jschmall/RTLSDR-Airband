@@ -171,6 +171,7 @@ bool curl_ready = false;
 typedef std::pair<int, std::string> node_key;  // system ID and API key: a corrected key works without a restart
 std::set<node_key> checked_nodes, blocked_nodes;
 std::set<std::pair<node_key, int>> blocked_slots;
+std::set<std::pair<node_key, int>> working_slots;  // the last call was sent
 
 node_key node_of(const broadcastify_calls_config& config) {
     return node_key(config.system_id, config.api_key);
@@ -272,6 +273,19 @@ bool is_blocked(const broadcastify_calls_config& config) {
     return blocked_nodes.count(node) != 0 || blocked_slots.count(std::make_pair(node, config.slot)) != 0;
 }
 
+// Logs the first call that is sent after a start or a failure. The counters show the others.
+void note_sent(const broadcastify_call& call) {
+    std::lock_guard<std::mutex> lock(mutex);
+    if (working_slots.insert(std::make_pair(node_of(call.config), call.config.slot)).second) {
+        log(LOG_INFO, "broadcastify_calls: uploads work on slot %d of system %d, sent a call of %.1f s\n", call.config.slot, call.config.system_id, call.duration);
+    }
+}
+
+void note_failed(const broadcastify_calls_config& config) {
+    std::lock_guard<std::mutex> lock(mutex);
+    working_slots.erase(std::make_pair(node_of(config), config.slot));
+}
+
 void run_check(CURL* curl, const credential_check& check) {
     const broadcastify_calls_config& config = check.config;
     std::vector<std::pair<std::string, std::string>> fields;
@@ -299,6 +313,7 @@ void run_check(CURL* curl, const credential_check& check) {
 
 void count_late(const broadcastify_call& call, const std::string& reason) {
     broadcastify_calls_stats.late++;
+    note_failed(call.config);
     if (late_log.allow()) {
         log(LOG_WARNING, "broadcastify_calls: call on slot %d of system %d is outside the %.0f s time window (%s). Check the clock (NTP) and the network\n", call.config.slot, call.config.system_id,
             MAX_CALL_AGE_SEC, reason.c_str());
@@ -392,10 +407,12 @@ void register_call(CURL* curl, std::unique_ptr<broadcastify_call> call) {
                 return;
             case BCFY_BAD_REQUEST:
                 broadcastify_calls_stats.rejected++;
+                note_failed(config);
                 log(LOG_ERR, "broadcastify_calls: call on slot %d of system %d refused: \"%s\"\n", config.slot, config.system_id, printable.c_str());
                 return;
             case BCFY_SERVICE_DISABLED:
                 broadcastify_calls_stats.rejected++;
+                note_failed(config);
                 if (service_log.allow()) {
                     log(LOG_WARNING, "broadcastify_calls: Broadcastify does not take calls now: \"%s\"\n", printable.c_str());
                 }
@@ -407,6 +424,7 @@ void register_call(CURL* curl, std::unique_ptr<broadcastify_call> call) {
         }
     }
     broadcastify_calls_stats.register_failure++;
+    note_failed(config);
     log(LOG_WARNING, "broadcastify_calls: could not register a call on slot %d of system %d: %s\n", config.slot, config.system_id, answer.c_str());
 }
 
@@ -448,7 +466,7 @@ bool send_audio(CURL* curl, audio_job* job) {
     long const status = put_audio(curl, *job, &answer);
     if (status >= 200 && status < 300) {
         broadcastify_calls_stats.uploaded++;
-        debug_print("broadcastify_calls: sent %.1f s on slot %d of system %d\n", job->call->duration, config.slot, config.system_id);
+        note_sent(*job->call);
         return true;
     }
     job->attempts++;
@@ -459,6 +477,7 @@ bool send_audio(CURL* curl, audio_job* job) {
         return false;
     }
     broadcastify_calls_stats.audio_failure++;
+    note_failed(config);
     log(LOG_WARNING, "broadcastify_calls: could not send the audio of a call on slot %d of system %d after %d attempt(s), http=%ld%s%s\n", config.slot, config.system_id, job->attempts, status,
         status == 0 ? ": " : "", status == 0 ? answer.c_str() : "");
     return true;
@@ -798,6 +817,7 @@ void broadcastify_calls_shutdown() {
     checked_nodes.clear();
     blocked_nodes.clear();
     blocked_slots.clear();
+    working_slots.clear();
     started = false;
     if (curl_ready) {
         curl_global_cleanup();

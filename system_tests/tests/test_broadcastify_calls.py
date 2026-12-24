@@ -256,6 +256,17 @@ def test_refused_audio_is_not_retried(setup: Setup) -> None:
     assert setup.stat("audio_failure") == 1
 
 
+def test_first_upload_after_a_start_or_a_failure_is_logged(setup: Setup) -> None:
+    """Four calls. The third one is refused, so the first and the last one are logged."""
+    with FakeBroadcastifyServer(
+        on_register=lambda n: "1 NO-FREQ-SENT" if n == 2 else None
+    ) as server:
+        log = setup.run(server.endpoint, **SPLIT)
+    assert len(server.registrations) == 4
+    assert setup.stat("uploaded") == 3
+    assert log.count(f"uploads work on slot {SLOT} of system {SYSTEM_ID}") == 2
+
+
 def test_server_down_does_not_disturb_other_outputs(setup: Setup) -> None:
     with socket.socket() as unused:
         unused.bind(("127.0.0.1", 0))  # bound but not listening: refuses connections
