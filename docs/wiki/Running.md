@@ -234,7 +234,7 @@ startup scripts in the directory `init.d` of the source tree. These scripts use
 the default paths: `/usr/local/bin/rtl_airband` for the program and
 `/usr/local/etc/rtl_airband.conf` for the configuration file.
 
-### Debian / Raspbian Jessie or newer
+### Debian and Raspbian Jessie or newer
 
 These commands are for all distributions that use systemd:
 
