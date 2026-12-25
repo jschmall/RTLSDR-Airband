@@ -203,6 +203,7 @@ string json_num(double v, const char* fmt = "%.2f") {
 
 string channel_status_json(channel_t* channel, int index, uint32_t channel_generation) {
     string out = "{\"index\":" + to_string(index) + ",\"enabled\":" + (channel->enabled ? "true" : "false");
+    out += string(",\"ppm_reference\":") + (channel->ppm_opt_out ? "false" : "true");
     int const freq_idx = channel->freq_idx;
     out += ",\"freq_idx\":" + to_string(freq_idx);
     out += ",\"squelch_open\":" + string(channel->axcindicate != NO_SIGNAL ? "true" : "false");

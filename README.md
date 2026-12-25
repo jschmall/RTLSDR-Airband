@@ -220,6 +220,15 @@ devices: ({
   ignored until another channel agrees. That's usually a transmitter off its assigned
   frequency. Before that point a single channel is trusted, so one good reference can still
   correct a dongle that starts well off.
+- **A channel can stay out of the vote.** Set `ppm_reference = false` in a channel to ignore its
+  frequency readings. The default is `true`. The channel continues to play and record. Use this
+  for a digital channel that has no carrier, such as a P25 control channel.
+  - The channel does not count toward `auto_ppm_min_voters`. If too few voting channels
+    remain, the config is rejected at startup. After a `reload_diff`, the correction holds.
+  - `reload_diff` applies a change. It rebuilds that channel and all channels after it on the
+    same device, so their audio stops for a short time.
+  - Scan mode does not support this key. A scan device has only one channel, so set
+    `auto_ppm = false` on the device.
 - **It turns itself off if things get worse.** If the error grows after two adjustments in a row
   in the same direction, auto_ppm puts the configured `correction` back, stops, and logs an error. `status` then
   shows the reason. A `reload_diff` (or restart) re-arms it.
@@ -234,7 +243,7 @@ devices: ({
 - **RTL-SDR only** for now. The config is rejected on other drivers.
 - **What it can measure:** AM and analog FM voice channels measure accurately (about 0.1 ppm
   on a NOAA weather carrier). Digital channels with no carrier, such as P25 control channels,
-  can read about 1 ppm high and pull the result. Offsets are only measured while squelch is
+  can read about 1 ppm high and pull the result (see `ppm_reference` above). Offsets are only measured while squelch is
   open, and a transmitter that never stops (NOAA, a control channel) needs an explicit
   `squelch_threshold`, since automatic squelch treats a constant carrier as noise. Accuracy is
   also bounded by the transmitters themselves: land-mobile base stations are allowed a few

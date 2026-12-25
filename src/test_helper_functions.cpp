@@ -544,7 +544,7 @@ TEST_F(HelperFunctionsTest, fork_features_names_the_fork_and_its_capabilities) {
     EXPECT_NE(features.find(" broadcastify_calls "), std::string::npos);
 #endif /* WITH_BROADCASTIFY_CALLS */
     for (const char* name : {"control_socket", "device_status", "reserve", "mixer_remote", "send_tx_tags", "stats_http", "json_log", "post_write_script", "auto_ppm", "usb_chunk_sizing",
-                             "auto_ppm_voting", "tx_tag_idle_text"}) {
+                             "auto_ppm_voting", "tx_tag_idle_text", "ppm_reference"}) {
         EXPECT_NE(features.find(std::string(" ") + name + " "), std::string::npos) << name;
     }
 #ifdef NFM

@@ -872,7 +872,7 @@ and signal levels and per-device buffer counters only, and the control socket ha
 **44. `rtl_airband -v` prints a `Features:` line** (`fork_features()` in
 `src/helper_functions.cpp`, printed from `main()`). The version line is unchanged; a second line
 reads `Features: fork control_socket device_status reserve mixer_remote send_tx_tags stats_http
-json_log post_write_script auto_ppm usb_chunk_sizing auto_ppm_voting tx_tag_idle_text` (`auto_ppm` added by item 45, `usb_chunk_sizing` by item 46, `auto_ppm_voting` by item 47, `tx_tag_idle_text` by item 61), followed by whichever optional build components are compiled in
+json_log post_write_script auto_ppm usb_chunk_sizing auto_ppm_voting tx_tag_idle_text ppm_reference` (`auto_ppm` added by item 45, `usb_chunk_sizing` by item 46, `auto_ppm_voting` by item 47, `tx_tag_idle_text` by item 61, `ppm_reference` by item 63), followed by whichever optional build components are compiled in
 (`rdio_scanner`, `soapysdr`, `pulseaudio`, `nfm`). NFM builds also list `fm_demod` (item 52) after `nfm`. `mirisdr` was also in that list until
 upstream v7.0.0 removed the driver. It was a build-component name, not a fork capability, so its
 disappearance doesn't break the never-remove rule below, which covers the fork capability names.
@@ -1090,6 +1090,23 @@ deadband alone decides, so startup convergence is unchanged. `reset_tracking()` 
 status JSON gains `settled`. The cost is that a sustained error between 1 and 1.25 ppm (about
 200 Hz at 160 MHz) is left alone. Tests replay both prod pairs, check that a settled device still
 steps past the band, and that the hysteresis only applies once settled.
+
+**63. auto_ppm: per-channel opt-out (`ppm_reference`)** (`src/config.cpp`, `src/auto_ppm.cpp`,
+`src/device_stats.cpp`, `src/rtl_airband.h`). Channel key, boolean, default true. If it is false,
+`auto_ppm_collect_estimates()` skips the channel, so it is not in `eligible` or `contributing`.
+- **Why:** P25 C4FM control channels read 1.2-1.4 ppm high when they are not at the center of their
+  FFT bin (issue 24). That is inside the 1.5 ppm outlier window of item 45, so one such channel can
+  move the correction by approximately 1 ppm.
+- **Startup:** channels that opt out do not count as capacity for `auto_ppm_min_voters`. Too few
+  voting channels is a config error. After a live edit, the correction holds and `reason` tells why.
+- **Scan mode:** the key is a config error. A scan device has one channel, so an opt-out is the same
+  as `auto_ppm = false`.
+- **Live edit:** there is no separate path. The key is in `config_signature` (item 31), so
+  `reload_diff` rebuilds the channel and all channels after it on the device.
+- **Field:** `channel_t::ppm_opt_out` is the inverse of the key, so that a zero-initialized channel votes.
+- Status JSON has `ppm_reference` for each channel. `Features:` has `ppm_reference`.
+- Tests: `src/test_auto_ppm.cpp`, `src/test_device_stats.cpp`, `src/test_live_reconfig.cpp`, and the
+  parse errors in `system_tests/tests/test_auto_ppm.py`.
 
 ### Output thread isolation
 

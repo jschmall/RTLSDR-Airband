@@ -57,6 +57,13 @@ devices:
   default is 100. Refer to "Small errors have no effect" in
   [How it decides](#how-it-decides).
 
+One setting is in the channel section, not in the device section:
+
+* `ppm_reference` (boolean, optional, v7.8.0 and later) - With `false`,
+  RTLSDR-Airband does not use the frequency error of this channel. The default
+  is `true`. Refer to
+  [Channels that do not vote](#channels-that-do-not-vote).
+
 You can use `auto_ppm` only with RTL-SDR dongles. If a device of a different
 type has this setting, RTLSDR-Airband rejects the configuration when it starts.
 
@@ -106,12 +113,39 @@ type has this setting, RTLSDR-Airband rejects the configuration when it starts.
   `Device #0: auto_ppm correction 2 -> 4 ppm (...)`. When the value is stable,
   write it in the configuration file.
 
+## Channels that do not vote
+
+In v7.8.0 and later, you can keep a channel out of the vote. Set
+`ppm_reference = false` in the channel section. Use this for a digital channel
+without a carrier, such as a P25 control channel:
+
+```text
+  channels: (
+    {
+      freq = 154.0;
+      modulation = "nfm";
+      ppm_reference = false;
+      outputs: ( ... );
+    }
+  );
+```
+
+* The channel continues to operate. Its audio and its outputs do not change.
+* The channel does not count for `auto_ppm_min_voters`. If the device does not
+  have sufficient channels that vote, RTLSDR-Airband rejects the configuration
+  when it starts. After a live change, it keeps the correction that it has, and
+  `reason` in the `status` reply shows the cause.
+* You cannot use this setting in scan mode. Set `auto_ppm = false` for the
+  device.
+
 ## What it can measure
 
 * For AM and analog FM voice channels, the measurement is accurate
   (approximately 0.1 ppm on a NOAA weather carrier).
 * For digital channels without a carrier, such as P25 control channels, the
   value can be approximately 1 ppm too high. This has an effect on the result.
+  To prevent this, refer to
+  [Channels that do not vote](#channels-that-do-not-vote).
 * RTLSDR-Airband measures only when the squelch is open. Some transmitters never
   stop, for example NOAA weather or a control channel. The automatic squelch
   uses such a constant carrier as the noise floor and never opens. For these
@@ -137,6 +171,9 @@ If the [[control socket|Live reconfiguration via control socket]] is enabled:
   `correction unchanged in config, left to auto_ppm`. If you changed
   `correction`, `reload_diff` applies the new value, and `auto_ppm` continues
   from there.
+* `reload_diff` can change `ppm_reference`. It removes and adds again the
+  channel that you changed and all the channels after it on the device. This
+  causes a short gap in their audio.
 * You can use `set_correction`, but it rejects values out of the
   `auto_ppm_max_ppm` limit.
 
