@@ -216,7 +216,7 @@ std::vector<std::pair<std::string, std::string>> rdio_scanner_build_fields(const
 }
 
 void rdio_scanner_start() {
-    if (!rdio_scanner_enabled || worker_started) {
+    if (worker_started) {
         return;
     }
     curl_global_init(CURL_GLOBAL_DEFAULT);

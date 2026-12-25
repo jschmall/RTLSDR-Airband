@@ -23,26 +23,26 @@ Keep the local delta small and well understood.
 
 ### Fork delta: see [`FORK-DELTA.md`](FORK-DELTA.md)
 
-The full record of every local change (62 numbered items: what changed, why, files, tests, gotchas) lives in
+The full record of every local change (63 numbered items: what changed, why, files, tests, gotchas) lives in
 `FORK-DELTA.md`. It is long, so do not read it whole. Before you change an area below, read that section of the
 file (search it for the item number or a file name you are touching). Items keep their numbers; references like
 "item 42" in code comments, README.md and CHANGELOG.md (including older "CLAUDE.md item N") point there.
 
 | Area | Items |
 |---|---|
-| [File & call-upload outputs (post_write_script, native rdio-scanner uploads)](FORK-DELTA.md#file--call-upload-outputs-post_write_script-native-rdio-scanner-uploads) | 1, 4, 5, 12, 13, 18, 25 |
+| [File & call-upload outputs (post_write_script, native rdio-scanner uploads)](FORK-DELTA.md#file--call-upload-outputs-post_write_script-native-rdio-scanner-uploads) | 1, 4, 5, 12, 13, 18, 25, 64 |
 | [UDP stream output](FORK-DELTA.md#udp-stream-output) | 2, 3, 6, 9, 11 |
 | [Icecast](FORK-DELTA.md#icecast) | 10, 26, 49, 59, 60, 61 |
 | [Observability / metrics](FORK-DELTA.md#observability--metrics) | 8, 19, 22, 23, 24 |
 | [Correctness / reliability fixes](FORK-DELTA.md#correctness--reliability-fixes) | 14, 15, 16, 17, 20, 21 |
 | [SIGHUP config reload](FORK-DELTA.md#sighup-config-reload) | 7 |
 | [Dynamic reload / live reconfiguration (`dynamic_reload`, control socket)](FORK-DELTA.md#dynamic-reload--live-reconfiguration-dynamic_reload-control-socket) | 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41 |
-| [Cross-instance remote mixer input](FORK-DELTA.md#cross-instance-remote-mixer-input) | 42, 43, 44, 45, 46, 47, 48, 50, 62 |
+| [Cross-instance remote mixer input](FORK-DELTA.md#cross-instance-remote-mixer-input) | 42, 43, 44, 45, 46, 47, 48, 50, 63 |
 | [Output thread isolation](FORK-DELTA.md#output-thread-isolation) | 51 |
 | [Demodulation](FORK-DELTA.md#demodulation) | 52 |
 | [FFT bin selection](FORK-DELTA.md#fft-bin-selection) | 53, 54, 55, 56, 57, 58 |
 
-A new fork change gets the next free number (63) under the matching heading in `FORK-DELTA.md`.
+A new fork change gets the next free number (65; an open branch uses 62) under the matching heading in `FORK-DELTA.md`.
 The 2026 UDP "pacing" investigation is under "Resolved issues" in the same file.
 
 ### Do not import from `yegors`
@@ -94,30 +94,34 @@ Large system test cases for manual runs can be kept outside the repo in `../RTLS
 
 ## Wiki Documentation
 
-User-facing documentation lives in this fork's wiki, a separate git repo:
-`git@git.schmall.me:jschmall/RTLSDR-Airband.wiki.git` (Forgejo). The GitHub wiki
-(github.com/jschmall/RTLSDR-Airband/wiki) is a copy carried by the push mirror; never edit or
-push it directly. Upstream's wiki (github.com/rtl-airband/RTLSDR-Airband/wiki) is a different
-repo that this one merges from.
+The manual is this project's wiki. **Its source is `docs/wiki/` in this repo.** Never edit the wiki
+directly: change the files in `docs/wiki/`, in the same PR as the code. After the owner merges the PR, the
+owner runs `scripts/publish_wiki --push`, which copies `docs/wiki/` from `main` to the wiki repo
+(`git@git.schmall.me:jschmall/RTLSDR-Airband.wiki.git`). The script stops if someone edited the wiki
+directly. The GitHub wiki (github.com/jschmall/RTLSDR-Airband/wiki) is a copy that the push mirror makes.
 
-- **Edit the fork wiki as part of fork changes.** A change that adds or changes a config key, a
-  control socket command, a stats metric, a `Features:` name or a CMake option isn't finished until
-  the relevant wiki page documents it (key name, type, default, range, first fork version). The
-  README's "Fork-Specific Features" section is the summary; the wiki pages carry the detail.
-- **Where things go:** device keys on `Configuring-<driver>-devices`, channel keys on
-  `Configuring-channels-for-*`, output keys on `Configuring-<type>-outputs`, globals on
+- **Edit the wiki as part of each change.** A change that adds or changes a config key, a control socket
+  command, a stats metric, a `Features:` name or a CMake option isn't finished until the relevant page
+  documents it (name, type, default, range, first version).
+- **Where things go:** device settings on `Configuring-<driver>-devices`, channel settings on
+  `Configuring-channels-for-*`, output settings on `Configuring-<type>-outputs`, globals on
   `Configuring-Global-settings`, metrics on `Channel-usage-statistics`, control socket commands on
   `Live-reconfiguration-via-control-socket`, build options on `Installation`. Larger features get
-  their own page (as `Automatic-PPM-correction`, `Device-health-status`,
-  `Cross-instance-mixer-input` do), listed in `_Sidebar.md` with "(fork)" and on `Home`'s
-  "This fork" list.
-- **Style:** match the existing pages (a Syntax block with optional keys commented out at their
-  defaults, then "Explanation of keywords"); mark fork-only keys **fork-only**.
-- **Links:** keep each `[[...]]` link on one line (one that wraps renders as raw text), and give a
-  link to a section a label (`[[Text|Page#anchor]]`).
-- **Upstream wiki changes:** merge upstream's wiki master into the fork wiki when bumping to a new
-  upstream release, keeping fork sections on conflict.
-- Edits to *upstream's* wiki are still only suggested, never made directly.
+  their own page, listed in `_Sidebar.md` and on `Home`'s "This project" list.
+- **Style:** ASD-STE100 Simplified Technical English. Match the existing pages: a Syntax block with
+  optional settings commented out at their defaults, then "Explanation of settings". Mark what the
+  original project does not have with **Added by this project**, and the first version.
+- **Terms (one name per thing):** setting (a line in the configuration file; "option" is for the
+  command line and CMake), section (a part of the file in braces), device (SDR hardware in general),
+  dongle (RTL-SDR USB hardware), sample rate, computer, transmission (squelch open to squelch closed),
+  recording, output, stream, noise floor, waterfall, statistics file, instance, live change,
+  the original project (`rtl-airband/RTLSDR-Airband`).
+- **Links:** `[[Page name]]` or `[[Text|Page name]]` for a page, on one line. For a section, use
+  `[Text](Page-name#section)`: Forgejo does not open `[[Text|Page#section]]`. Images: `images/<file>`.
+  Do not rename pages, or headings that other pages link to.
+- **Credit:** the home page must always credit the original project and its authors.
+- The original project's wiki (github.com/rtl-airband/RTLSDR-Airband/wiki) is a different repo. Bring useful
+  changes from it into `docs/wiki/` by hand. Edits to *its* pages are only suggested, never made directly.
 
 ## Code Review Guidelines
 

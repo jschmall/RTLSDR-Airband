@@ -3,7 +3,7 @@
  *
  * Copyright (c) 2014 Wong Man Hang <microtony@gmail.com>
  * Copyright (c) 2015-2021 Tomasz Lemiech <szpajder@gmail.com>
- * Modified by Jared Schmall, 2026-07-23 to 2026-12-23
+ * Modified by Jared Schmall, 2026-07-23 to 2026-12-24
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -1292,7 +1292,11 @@ int main(int argc, char* argv[]) {
 #endif /* WITH_PULSEAUDIO */
 
 #ifdef WITH_RDIO_SCANNER
-    rdio_scanner_start();
+    // With a control socket, reload_diff can add the first rdio_scanner output later, and nothing
+    // would start the worker then. An idle worker only waits on its queue.
+    if (rdio_scanner_enabled || control_socket_path) {
+        rdio_scanner_start();
+    }
 #endif /* WITH_RDIO_SCANNER */
 
     stats_writer_start();

@@ -94,6 +94,17 @@ when that change was merged. Upstream #580 then added `fdata->freq = &channel->f
 (for its drop counter), also unguarded; it is set to `NULL` for a mixer's channel here, and the
 counter increment checks it. Watch for this on future upstream changes to the function.
 
+**64. The upload worker also starts when a control socket is configured** (`src/rtl_airband.cpp`,
+`src/rdio_scanner.cpp`). `main()` started the worker only if an output used `rdio_scanner` at
+startup. If `reload_diff` added the first one later, its files were queued and never uploaded, and
+a full queue dropped the oldest. `main()` now starts the worker if `rdio_scanner` is in use or
+`control_socket_path` is set. `rdio_scanner_start()` no longer checks `rdio_scanner_enabled`. That
+check also made the unit test for item 13 pass without a running worker.
+- **Not started on demand**, because output threads would then need a lock around the start, and a
+  late upload could start the worker again after `rdio_scanner_shutdown()`.
+- **Test:** `test_first_rdio_scanner_channel_added_live_uploads` in
+  `system_tests/tests/test_rdio_scanner_output.py`. It fails on v7.7.0.
+
 ### UDP stream output
 
 **2. `sendto` byte-length fix** (`src/udp_stream.cpp`) — `sendto()` was being passed a float
@@ -838,7 +849,7 @@ and signal levels and per-device buffer counters only, and the control socket ha
 **44. `rtl_airband -v` prints a `Features:` line** (`fork_features()` in
 `src/helper_functions.cpp`, printed from `main()`). The version line is unchanged; a second line
 reads `Features: fork control_socket device_status reserve mixer_remote send_tx_tags stats_http
-json_log post_write_script auto_ppm usb_chunk_sizing auto_ppm_voting tx_tag_idle_text ppm_reference` (`auto_ppm` added by item 45, `usb_chunk_sizing` by item 46, `auto_ppm_voting` by item 47, `tx_tag_idle_text` by item 61, `ppm_reference` by item 62), followed by whichever optional build components are compiled in
+json_log post_write_script auto_ppm usb_chunk_sizing auto_ppm_voting tx_tag_idle_text ppm_reference` (`auto_ppm` added by item 45, `usb_chunk_sizing` by item 46, `auto_ppm_voting` by item 47, `tx_tag_idle_text` by item 61, `ppm_reference` by item 63), followed by whichever optional build components are compiled in
 (`rdio_scanner`, `soapysdr`, `pulseaudio`, `nfm`). NFM builds also list `fm_demod` (item 52) after `nfm`. `mirisdr` was also in that list until
 upstream v7.0.0 removed the driver. It was a build-component name, not a fork capability, so its
 disappearance doesn't break the never-remove rule below, which covers the fork capability names.
@@ -1057,7 +1068,7 @@ status JSON gains `settled`. The cost is that a sustained error between 1 and 1.
 200 Hz at 160 MHz) is left alone. Tests replay both prod pairs, check that a settled device still
 steps past the band, and that the hysteresis only applies once settled.
 
-**62. auto_ppm: per-channel opt-out (`ppm_reference`)** (`src/config.cpp`, `src/auto_ppm.cpp`,
+**63. auto_ppm: per-channel opt-out (`ppm_reference`)** (`src/config.cpp`, `src/auto_ppm.cpp`,
 `src/device_stats.cpp`, `src/rtl_airband.h`). Channel key, boolean, default true. If it is false,
 `auto_ppm_collect_estimates()` skips the channel, so it is not in `eligible` or `contributing`.
 - **Why:** P25 C4FM control channels read 1.2-1.4 ppm high when they are not at the center of their
