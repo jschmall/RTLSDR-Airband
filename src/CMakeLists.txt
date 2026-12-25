@@ -308,6 +308,7 @@ add_library (rtl_airband_base OBJECT
 	mixer_remote.cpp
 	mixer_remote_wire.cpp
 	output.cpp
+	output_timing.cpp
 	rtl_airband.cpp
 	squelch.cpp
 	ctcss.cpp
@@ -398,6 +399,7 @@ if(BUILD_UNITTESTS)
 		stats_http.cpp
 		live_reconfig.cpp
 		control_socket.cpp
+		output_timing.cpp
 		auto_ppm.cpp
 		device_stats.cpp
 		input-common.cpp

@@ -70,6 +70,7 @@
 #include "live_reconfig.h"
 #include "logging.h"
 #include "mixer_remote.h"
+#include "output_timing.h"
 #include "rtl_airband.h"
 #include "squelch.h"
 
@@ -1315,6 +1316,7 @@ int main(int argc, char* argv[]) {
 #endif /* WITH_RDIO_SCANNER */
 
     stats_writer_start();
+    slow_output_log_start();
     stats_http_start();
 
     icecast_metadata_start();
@@ -1365,6 +1367,7 @@ int main(int argc, char* argv[]) {
         output_params[i].mp3_signal->send();
         pthread_join(output_threads[i], NULL);
     }
+    slow_output_log_shutdown();
     stats_writer_shutdown();
 
     for (int i = 0; i < device_count; i++) {

@@ -387,6 +387,7 @@ rather than just knowing that it is.
 | Metric | Meaning |
 |---|---|
 | `output_overrun_count` | Demod (or mixer) thread produced a new batch before the output thread drained the previous one. |
+| `output_slow_count` | An output held the output thread for 100 ms or longer. The log names the output and the slow step. |
 | `input_overrun_count` | A device fed a mixer input before the mixer thread consumed the prior contents. |
 
 **Per-output** (labels: `device`+`channel`+`output`, or `mixer`+`output`):

@@ -352,6 +352,9 @@ struct output_t {
     // number of times lame_encode_buffer_ieee_float() returned a negative (error) code
     // for this output; only meaningful when has_mp3_output is true
     size_t lame_encode_failure_count;
+
+    // number of times this output held the output thread for SLOW_OUTPUT_SEC or longer
+    size_t slow_count;
 };
 
 struct freq_tag {

@@ -1133,6 +1133,20 @@ the freeze doesn't touch.
 - The freeze still blocks anything else that writes to local disk. On prod that is only the stats
   thread and logging. The output threads write recordings to NFS and the network.
 
+**65. The log names an output that holds the output thread** (`src/output_timing.{h,cpp}`, `src/output.cpp`).
+An output overrun shows that the output thread was late, but not why. If one output holds the thread for 100 ms or
+longer, the log now gets one line with the output, the time, the CPU time and the time of each file step. The metric
+`output_slow_count` counts these events for each output. Issue 48 has the reason: overruns that are probably caused by
+slow network storage.
+- **CPU time** separates an output that waits from one that calculates.
+- **If no single output was slow**, but the pass over all outputs was, the line tells that. If there is an overrun and
+  no line, the cause is not in the outputs.
+- **A separate thread writes the line.** The output thread only adds the event to a queue with a limit of 100, because a
+  slow log must not hold it too. There is one line for each output in 10 s, with the number of events left out.
+- The step `rename` includes the deletion of a dropped recording, and `script` is the start of `post_write_script`.
+- **Tests:** `src/test_output_timing.cpp`, and `system_tests/tests/test_output_timing.py`, where the output opens a FIFO
+  that has no reader for some seconds.
+
 ### Demodulation
 
 **52. `fm_demod` selects the FM demodulator** (`src/fm_demod.{h,cpp}`, new; `src/rtl_airband.cpp`,

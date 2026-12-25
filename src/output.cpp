@@ -51,6 +51,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <memory>
 #include <mutex>
 #include <sstream>
 #include <string>
@@ -62,6 +63,7 @@
 #include "input-common.h"
 #include "live_reconfig.h"
 #include "mixer_remote.h"
+#include "output_timing.h"
 #include "rtl_airband.h"
 
 static void file_time(const time_t* t, struct tm* time) {
@@ -250,6 +252,7 @@ class LameTone {
 };
 
 int rename_if_exists(char const* oldpath, char const* newpath) {
+    FileStepTimer timer(STEP_RENAME);
     int ret = rename(oldpath, newpath);
     if (ret < 0) {
         if (errno == ENOENT) {
@@ -279,6 +282,7 @@ static std::string build_output_filename(const file_data* fdata, bool include_tx
 
     // make sure the output directory exists
     std::string output_dir;
+    std::unique_ptr<FileStepTimer> timer(new FileStepTimer(STEP_DIRECTORY));
     if (fdata->dated_subdirectories) {
         // if using tx time then directory is named for transmission_time, otherwise open_time
         const struct tm* directory_time = include_tx_time ? &transmission_time : &open_time;
@@ -292,6 +296,7 @@ static std::string build_output_filename(const file_data* fdata, bool include_tx
         output_dir = fdata->basedir;
         make_dir(output_dir);
     }
+    timer.reset();
 
     // use a string stream to build the output filepath
     std::stringstream ss;
@@ -328,6 +333,7 @@ static std::string build_output_filename(const file_data* fdata, bool include_tx
  */
 static int open_file(file_data* fdata, mix_modes mixmode, int is_audio) {
     int rename_result = rename_if_exists(fdata->file_path.c_str(), fdata->file_path_tmp.c_str());
+    FileStepTimer timer(STEP_OPEN);
     if (fdata->append) {
         // Open without O_APPEND so fseek+fwrite works correctly (e.g. for the lametag).
         // Try r+ (existing file) first; fall back to w (new file) if it doesn't exist yet.
@@ -408,6 +414,7 @@ static void close_file(output_t* output, bool drop = false) {
     }
 
     double duration_sec = delta_sec(&fdata->file_open_time, &fdata->last_write_time);
+    std::unique_ptr<FileStepTimer> timer(new FileStepTimer(STEP_CLOSE));
 
     // close all mp3 files for every output that has a lame context
     if (fdata->type == O_FILE && fdata->f && output->lame) {
@@ -432,17 +439,20 @@ static void close_file(output_t* output, bool drop = false) {
     if (fdata->f) {
         fclose(fdata->f);
         fdata->f = NULL;
+        timer.reset();
         if (!drop && fdata->split_on_transmission && fdata->min_rx_seconds > 0.0 && duration_sec < fdata->min_rx_seconds) {
             drop = true;
         }
 
         if (drop) {
+            FileStepTimer unlink_timer(STEP_RENAME);
             if (unlink(fdata->file_path_tmp.c_str()) < 0 && errno != ENOENT) {
                 log(LOG_ERR, "Could not delete %s: %s\n", fdata->file_path_tmp.c_str(), strerror(errno));
             }
         } else {
             rename_if_exists(fdata->file_path_tmp.c_str(), fdata->file_path.c_str());
             if (fdata->split_on_transmission && !fdata->post_write_script.empty()) {
+                FileStepTimer script_timer(STEP_SCRIPT);
                 pid_t pid = fork();
                 if (pid < 0) {
                     log(LOG_ERR, "Cannot fork for post_write_script: %s\n", strerror(errno));
@@ -622,6 +632,94 @@ static bool output_file_ready(channel_t* channel, output_t* output) {
     return true;
 }
 
+namespace {
+
+const char* output_type_name(output_type type) {
+    switch (type) {
+        case O_ICECAST:
+            return "icecast";
+        case O_FILE:
+            return "file";
+        case O_RAWFILE:
+            return "rawfile";
+        case O_MIXER:
+            return "mixer";
+        case O_UDP_STREAM:
+            return "udp_stream";
+        case O_MIXER_REMOTE:
+            return "mixer_remote";
+#ifdef WITH_PULSEAUDIO
+        case O_PULSE:
+            return "pulse";
+#endif /* WITH_PULSEAUDIO */
+#ifdef WITH_BROADCASTIFY_CALLS
+        case O_BROADCASTIFY_CALLS:
+            return "broadcastify_calls";
+#endif /* WITH_BROADCASTIFY_CALLS */
+    }
+    return "unknown";
+}
+
+thread_local bool pass_has_slow_output;
+
+// Reports an output that holds the output thread for too long
+class OutputTimer {
+   public:
+    OutputTimer(channel_t* channel, int output) : channel_(channel), output_(output) {}
+
+    ~OutputTimer() {
+        if (timer_.held_sec() < SLOW_OUTPUT_SEC) {
+            return;
+        }
+        slow_output slow = {};
+        timer_.read(&slow);
+        slow.device = slow.mixer = -1;
+        for (int i = 0; i < device_count; i++) {
+            if (channel_ >= devices[i].channels && channel_ < devices[i].channels + devices[i].channel_count) {
+                slow.device = i;
+                slow.channel = channel_ - devices[i].channels;
+            }
+        }
+        for (int i = 0; i < mixer_count; i++) {
+            if (channel_ == &mixers[i].channel) {
+                slow.mixer = i;
+            }
+        }
+        slow.output = output_;
+        slow.type = output_type_name(channel_->outputs[output_].type);
+        slow.frequency = channel_->freqlist != NULL ? channel_->freqlist[channel_->freq_idx].frequency : 0;
+        channel_->outputs[output_].slow_count++;
+        pass_has_slow_output = true;
+        slow_output_report(slow);
+    }
+
+   private:
+    channel_t* channel_;
+    int output_;
+    HoldTimer timer_;
+};
+
+// Reports a pass over all outputs that takes too long although no single output does
+class PassTimer {
+   public:
+    PassTimer() { pass_has_slow_output = false; }
+
+    ~PassTimer() {
+        if (pass_has_slow_output || timer_.held_sec() < SLOW_OUTPUT_SEC) {
+            return;
+        }
+        slow_output slow = {};
+        timer_.read(&slow);
+        slow.device = slow.mixer = slow.channel = slow.output = -1;
+        slow_output_report(slow);
+    }
+
+   private:
+    HoldTimer timer_;
+};
+
+}  // namespace
+
 // Create all the output for a particular channel. tx_tag is the desired send_tx_tags content
 // for this tick (the caller has context process_outputs() itself doesn't - device channel vs.
 // mixer channel - needed to compute it; see compute_tx_tag_content()/mixer_select_active_tag_input()
@@ -633,6 +731,7 @@ void process_outputs(channel_t* channel, int cur_scan_freq, const std::string& t
     for (int k = 0; k < channel->output_count; k++) {
         if (channel->outputs[k].enabled == false)
             continue;
+        OutputTimer output_timer(channel, k);
         if (channel->outputs[k].type == O_ICECAST) {
             icecast_data* icecast = (icecast_data*)(channel->outputs[k].data);
             if (icecast->shout == NULL)
@@ -712,9 +811,11 @@ void process_outputs(channel_t* channel, int cur_scan_freq, const std::string& t
 
             size_t buflen = 0, written = 0;
             if (channel->outputs[k].type == O_FILE) {
+                FileStepTimer write_timer(STEP_WRITE);
                 buflen = (size_t)mp3_bytes;
                 written = fwrite(lamebuf, 1, buflen, fdata->f);
             } else if (channel->outputs[k].type == O_RAWFILE) {
+                FileStepTimer write_timer(STEP_WRITE);
                 buflen = 2 * sizeof(float) * WAVE_BATCH;
                 written = fwrite(channel->iq_out, 1, buflen, fdata->f);
             }
@@ -1340,6 +1441,29 @@ static void output_lame_encode_failures(FILE* f) {
     fprintf(f, "\n");
 }
 
+static void output_slow_counts(FILE* f) {
+    fprintf(f,
+            "# HELP output_slow_count Number of times an output held the output thread for 100 ms or longer. "
+            "The log says what it waited for. Audio is lost if the output thread is held for 125 ms.\n"
+            "# TYPE output_slow_count counter\n");
+    for (int i = 0; i < device_count; i++) {
+        device_t* dev = devices + i;
+        for (int j = 0; j < dev->channel_count; j++) {
+            channel_t* channel = dev->channels + j;
+            for (int k = 0; k < channel->output_count; k++) {
+                fprintf(f, "output_slow_count{device=\"%d\",channel=\"%d\",output=\"%d\"}\t%zu\n", i, j, k, channel->outputs[k].slow_count);
+            }
+        }
+    }
+    for (int i = 0; i < mixer_count; i++) {
+        channel_t* channel = &mixers[i].channel;
+        for (int k = 0; k < channel->output_count; k++) {
+            fprintf(f, "output_slow_count{mixer=\"%d\",output=\"%d\"}\t%zu\n", i, k, channel->outputs[k].slow_count);
+        }
+    }
+    fprintf(f, "\n");
+}
+
 static void output_file_write_failures(FILE* f) {
     fprintf(f,
             "# HELP file_write_failure_count Number of times fwrite() on a file/rawfile output came up "
@@ -1638,6 +1762,7 @@ static void write_stats_file() {
     output_process_cpu_seconds(file);
     output_icecast_health(file);
     output_lame_encode_failures(file);
+    output_slow_counts(file);
     output_file_write_failures(file);
     output_udp_stream_drops(file);
     output_mixer_remote_send_drops(file);
@@ -1756,6 +1881,7 @@ void* output_thread(void* param) {
 #endif /* DEBUG */
     while (!do_exit) {
         output_param->mp3_signal->wait();
+        PassTimer pass_timer;
         for (int i = output_param->mixer_start; i < output_param->mixer_end; i++) {
             // Consume any pending dynamic_reload enable/disable request before the enabled
             // check below - this thread owns mixers[i]'s outputs, so applying the change here
