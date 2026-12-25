@@ -296,7 +296,7 @@ vector<AutoPpmEstimate> auto_ppm_collect_estimates(device_t* dev) {
     int const channel_count = dev->channel_count;
     for (int j = 0; j < channel_count; j++) {
         channel_t* channel = dev->channels + j;
-        if (!channel->enabled || channel->removed || channel->pending_remove_request != -1 || channel->freqlist == NULL) {
+        if (!channel->enabled || channel->removed || channel->pending_remove_request != -1 || channel->ppm_opt_out || channel->freqlist == NULL) {
             continue;
         }
         for (int k = 0; k < channel->freq_count; k++) {
@@ -312,6 +312,16 @@ vector<AutoPpmEstimate> auto_ppm_collect_estimates(device_t* dev) {
         }
     }
     return out;
+}
+
+static bool every_channel_opted_out(const device_t* dev) {
+    int const channel_count = dev->channel_count;
+    for (int j = 0; j < channel_count; j++) {
+        if (!dev->channels[j].ppm_opt_out) {
+            return false;
+        }
+    }
+    return channel_count > 0;
 }
 
 void auto_ppm_tick(device_t* dev, int index, double now) {
@@ -339,6 +349,9 @@ void auto_ppm_tick(device_t* dev, int index, double now) {
     int const current = (int)lround(settings.correction);
 
     AutoPpmDecision d = auto_ppm_decide(current, auto_ppm_collect_estimates(dev), ap->params, &ap->state);
+    if (d.eligible == 0 && every_channel_opted_out(dev)) {
+        d.reason = "every channel has ppm_reference = false";
+    }
     ap->last = d;
     ap->have_decision = true;
 

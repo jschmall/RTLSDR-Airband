@@ -1,6 +1,6 @@
 # Overview
 
-This manual describes RTLSDR-Airband v7.7.0.
+This manual describes RTLSDR-Airband v7.8.0.
 
 RTLSDR-Airband receives analog radio voice channels and makes audio streams from
 them. It sends each stream to one or more outputs, for example to an internet

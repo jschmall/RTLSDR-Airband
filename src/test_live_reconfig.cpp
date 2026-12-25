@@ -2958,6 +2958,13 @@ TEST(ChannelIdentitySignatureTest, differing_nested_output_field_produces_differ
     EXPECT_NE(build_channel_identity_signature(cfg1.lookup("chan")), build_channel_identity_signature(cfg2.lookup("chan")));
 }
 
+TEST(ChannelIdentitySignatureTest, ppm_reference_change_rebuilds_the_channel) {
+    libconfig::Config cfg1, cfg2;
+    cfg1.readString("chan: { freq = 120000000; };");
+    cfg2.readString("chan: { freq = 120000000; ppm_reference = false; };");
+    EXPECT_NE(build_channel_identity_signature(cfg1.lookup("chan")), build_channel_identity_signature(cfg2.lookup("chan")));
+}
+
 TEST(ChannelIdentitySignatureTest, enabled_field_is_excluded_from_signature) {
     // "enabled" is diffed/applied separately via a cheap flag flip - see
     // build_channel_identity_signature()'s comment (config.cpp) for why it's deliberately left

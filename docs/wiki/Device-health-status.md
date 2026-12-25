@@ -18,10 +18,10 @@ devices at that time:
 
 ```text
 $ echo '{"cmd":"status"}' | nc -U /run/rtl_airband/rtl_airband.sock
-{"ok":true,"version":"7.7.0","devices":[{"index":0,"driver":"rtlsdr","state":"running",
+{"ok":true,"version":"7.8.0","devices":[{"index":0,"driver":"rtlsdr","state":"running",
  "mode":"multichannel","centerfreq":120000000,"sample_rate":2560000,"gain":25.4,
  "correction":2,"bandwidth":0,"peak_dbfs":-6.2,"clipped_samples":0,...,
- "channels":[{"index":0,"enabled":true,"freq_idx":0,"squelch_open":false,
+ "channels":[{"index":0,"enabled":true,"ppm_reference":true,"freq_idx":0,"squelch_open":false,
  "freqs":[{"freq":118300000,"label":"Tower","modulation":"am","noise_dbfs":-38.1,
  "signal_dbfs":-37.9,"freq_offset_hz":-212.4,"freq_offset_updates":143,...}]}],
  "auto_ppm":null}]}
@@ -42,7 +42,8 @@ For each **device**, the reply contains:
 * `auto_ppm`: the status of [[Automatic PPM correction]], or `null` if you did
   not configure it.
 
-For each **channel**, the reply contains `enabled` and `squelch_open`. In scan
+For each **channel**, the reply contains `enabled`, `squelch_open` and
+`ppm_reference` (v7.8.0 and later, refer to [[Automatic PPM correction]]). In scan
 mode, it also contains `freq_idx`, which shows the frequency that the device
 receives at that time. For each **frequency** of the channel, it contains
 `noise_dbfs`, `signal_dbfs`, `freq_offset_hz` and `freq_offset_updates`.
