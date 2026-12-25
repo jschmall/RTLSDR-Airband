@@ -182,7 +182,7 @@ tag:
 ```text
 git clone https://github.com/jschmall/RTLSDR-Airband.git
 cd RTLSDR-Airband
-git checkout v7.7.0
+git checkout v7.8.0
 ```
 
 The original project is at
@@ -209,13 +209,13 @@ use `export CMAKE_POLICY_VERSION_MINIMUM=3.5` before the build.
 
 CMake looks for all the necessary libraries and SDR drivers. If a mandatory item
 is not installed, CMake shows an error and stops. At the end, CMake shows a
-summary of the configuration. This is the summary for `v7.7.0` with the default
+summary of the configuration. This is the summary for `v7.8.0` with the default
 options:
 
 ```text
 -- RTLSDR-Airband configuration summary:
 
--- - Version string:            v7.7.0
+-- - Version string:            v7.8.0
 -- - Build type:                Release
 -- - Operating system:          Linux
 -- - SDR drivers:

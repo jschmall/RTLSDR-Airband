@@ -40,6 +40,7 @@ devices: ({
 #     squelch_threshold = -35;
 #     squelch_snr_threshold = 20;
 #     tau = 200;
+#     ppm_reference = true;     # added by this project
       outputs: ( ... );
     }
   );
@@ -108,6 +109,9 @@ syntax error.
   [[Manual squelch setting]].
 * `tau` (integer, optional) - The value for this channel. It overrides the
   global value and the value of the device. Refer to [[NFM deemphasis]].
+* `ppm_reference` (boolean, optional, **added by this project** in v7.8.0) -
+  With `false`, [[Automatic PPM correction]] does not use the frequency error of
+  this channel. The default is `true`.
 * `enabled` (boolean, optional, **added by this project**) - With `false`,
   RTLSDR-Airband prepares the channel but does not start it. You can then enable
   it live, without a restart. This is different from `disable`, with which

@@ -187,8 +187,8 @@ shows its features and the librtlsdr library that it uses:
 
 ```text
 $ rtl_airband -v
-RTLSDR-Airband version 7.7.0
-Features: fork control_socket device_status reserve mixer_remote send_tx_tags stats_http json_log post_write_script auto_ppm usb_chunk_sizing auto_ppm_voting tx_tag_idle_text rdio_scanner nfm fm_demod
+RTLSDR-Airband version 7.8.0
+Features: fork control_socket device_status reserve mixer_remote send_tx_tags stats_http json_log post_write_script auto_ppm usb_chunk_sizing auto_ppm_voting tx_tag_idle_text ppm_reference rdio_scanner nfm fm_demod
 librtlsdr: /usr/lib/x86_64-linux-gnu/librtlsdr.so.2.0.1 (pkg-config at build: 2.0.1)
 ```
 
