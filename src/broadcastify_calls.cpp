@@ -251,17 +251,23 @@ long put_audio(CURL* curl, const audio_job& job, std::string* answer) {
     return status;
 }
 
-void block_node(const broadcastify_calls_config& config, const std::string& answer) {
+// Returns true if the key is new. The caller logs after this, without the mutex: a slow log must
+// not hold up the output thread in broadcastify_calls_enqueue().
+template <typename Key>
+bool insert_locked(std::set<Key>* keys, const Key& key) {
     std::lock_guard<std::mutex> lock(mutex);
-    if (blocked_nodes.insert(node_of(config)).second) {
+    return keys->insert(key).second;
+}
+
+void block_node(const broadcastify_calls_config& config, const std::string& answer) {
+    if (insert_locked(&blocked_nodes, node_of(config))) {
         log(LOG_ERR, "broadcastify_calls: system %d cannot upload: \"%s\". Its uploads stop until its settings change or the program restarts\n", config.system_id,
             broadcastify_calls_printable(answer, config.api_key).c_str());
     }
 }
 
 void block_slot(const broadcastify_calls_config& config, const std::string& answer) {
-    std::lock_guard<std::mutex> lock(mutex);
-    if (blocked_slots.insert(std::make_pair(node_of(config), config.slot)).second) {
+    if (insert_locked(&blocked_slots, std::make_pair(node_of(config), config.slot))) {
         log(LOG_ERR, "broadcastify_calls: system %d has no slot %d: \"%s\". Uploads for this slot stop until its settings change or the program restarts\n", config.system_id, config.slot,
             broadcastify_calls_printable(answer, config.api_key).c_str());
     }
@@ -275,8 +281,7 @@ bool is_blocked(const broadcastify_calls_config& config) {
 
 // Logs the first call that is sent after a start or a failure. The counters show the others.
 void note_sent(const broadcastify_call& call) {
-    std::lock_guard<std::mutex> lock(mutex);
-    if (working_slots.insert(std::make_pair(node_of(call.config), call.config.slot)).second) {
+    if (insert_locked(&working_slots, std::make_pair(node_of(call.config), call.config.slot))) {
         log(LOG_INFO, "broadcastify_calls: uploads work on slot %d of system %d, sent a call of %.1f s\n", call.config.slot, call.config.system_id, call.duration);
     }
 }
