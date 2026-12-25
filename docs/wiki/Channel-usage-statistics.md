@@ -112,7 +112,7 @@ These counters help you to find *why* a device or an output is too slow.
 |---|---|
 | `process_cpu_seconds_total` | The total CPU time (user and system) of the RTLSDR-Airband process, as is usual for Prometheus. Use `rate()` of this metric to get the CPU load. You can then compare it with the other counters at the same time. |
 | `rdio_scanner_queue_drop_count` / `rdio_scanner_upload_failure_count` | The first is the number of recordings that RTLSDR-Airband discarded because the upload queue was full. The second is the number of uploads that were not successful after all the tries. The two metrics apply to all `rdio_scanner` outputs of the instance. Refer to [[Configuring rdio-scanner uploads]]. Only in builds with the option `RDIO_SCANNER`. |
-| `broadcastify_calls_*_count` | The results of the uploads to Broadcastify Calls (v7.8.0 and later). Refer to [the list of these metrics](Configuring-Broadcastify-Calls-uploads#make-sure-that-the-uploads-are-successful). Only in builds with the option `BROADCASTIFY_CALLS`. |
+| `broadcastify_calls_*_count` | The results of the uploads to Broadcastify Calls (v7.9.0 and later). Refer to [the list of these metrics](Configuring-Broadcastify-Calls-uploads#make-sure-that-the-uploads-are-successful). Only in builds with the option `BROADCASTIFY_CALLS`. |
 
 ### The stats file is written from its own thread
 

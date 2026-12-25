@@ -18,7 +18,7 @@ devices at that time:
 
 ```text
 $ echo '{"cmd":"status"}' | nc -U /run/rtl_airband/rtl_airband.sock
-{"ok":true,"version":"7.8.0","devices":[{"index":0,"driver":"rtlsdr","state":"running",
+{"ok":true,"version":"7.9.0","devices":[{"index":0,"driver":"rtlsdr","state":"running",
  "mode":"multichannel","centerfreq":120000000,"sample_rate":2560000,"gain":25.4,
  "correction":2,"bandwidth":0,"peak_dbfs":-6.2,"clipped_samples":0,...,
  "channels":[{"index":0,"enabled":true,"ppm_reference":true,"freq_idx":0,"squelch_open":false,

@@ -1,4 +1,4 @@
-**Added by this project** in v7.8.0. The original project does not have this
+**Added by this project** in v7.9.0. The original project does not have this
 feature.
 
 RTLSDR-Airband can send each transmission of a channel to
