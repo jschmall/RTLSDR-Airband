@@ -59,12 +59,16 @@
 #include "auto_ppm.h"
 #include "broadcastify_calls.h"
 #include "config.h"
+#include "file_writer.h"
 #include "helper_functions.h"
 #include "input-common.h"
 #include "live_reconfig.h"
 #include "mixer_remote.h"
 #include "output_timing.h"
 #include "rtl_airband.h"
+
+// The length of one audio batch
+static const double BATCH_SEC = (double)(WAVE_BATCH) / (WAVE_RATE);
 
 static void file_time(const time_t* t, struct tm* time) {
     if (use_localtime) {
@@ -251,20 +255,55 @@ class LameTone {
     }
 };
 
-int rename_if_exists(char const* oldpath, char const* newpath) {
-    FileStepTimer timer(STEP_RENAME);
-    int ret = rename(oldpath, newpath);
-    if (ret < 0) {
-        if (errno == ENOENT) {
-            return 0;
-        } else {
-            log(LOG_ERR, "Could not rename %s to %s: %s\n", oldpath, newpath, strerror(errno));
-        }
+static const char* output_type_name(output_type type) {
+    switch (type) {
+        case O_ICECAST:
+            return "icecast";
+        case O_FILE:
+            return "file";
+        case O_RAWFILE:
+            return "rawfile";
+        case O_MIXER:
+            return "mixer";
+        case O_UDP_STREAM:
+            return "udp_stream";
+        case O_MIXER_REMOTE:
+            return "mixer_remote";
+#ifdef WITH_PULSEAUDIO
+        case O_PULSE:
+            return "pulse";
+#endif /* WITH_PULSEAUDIO */
+#ifdef WITH_BROADCASTIFY_CALLS
+        case O_BROADCASTIFY_CALLS:
+            return "broadcastify_calls";
+#endif /* WITH_BROADCASTIFY_CALLS */
     }
-    return ret;
+    return "unknown";
 }
 
-static std::string build_output_filename(const file_data* fdata, bool include_tx_time) {
+// Which output this is, for the log
+static slow_output output_place(const channel_t* channel, int output) {
+    slow_output place = {};
+    place.device = place.mixer = -1;
+    for (int i = 0; i < device_count; i++) {
+        if (channel >= devices[i].channels && channel < devices[i].channels + devices[i].channel_count) {
+            place.device = i;
+            place.channel = channel - devices[i].channels;
+        }
+    }
+    for (int i = 0; i < mixer_count; i++) {
+        if (channel == &mixers[i].channel) {
+            place.mixer = i;
+        }
+    }
+    place.output = output;
+    place.type = output_type_name(channel->outputs[output].type);
+    place.frequency = channel->freqlist != NULL ? channel->freqlist[channel->freq_idx].frequency : 0;
+    return place;
+}
+
+// Returns an empty name on failure
+static file_name build_output_filename(const file_data* fdata, bool include_tx_time) {
     // timestamp format includes minutes and seconds if splitting on transmission
     const char* timestamp_format = fdata->split_on_transmission ? "_%Y%m%d_%H%M%S" : "_%Y%m%d_%H";
 
@@ -277,37 +316,27 @@ static std::string build_output_filename(const file_data* fdata, bool include_tx
     char open_timestamp[32];
     if (strftime(open_timestamp, sizeof(open_timestamp), timestamp_format, &open_time) == 0) {
         log(LOG_NOTICE, "strftime returned 0\n");
-        return "";
+        return file_name();
     }
 
-    // make sure the output directory exists
-    std::string output_dir;
-    std::unique_ptr<FileStepTimer> timer(new FileStepTimer(STEP_DIRECTORY));
+    // if using tx time then directory is named for transmission_time, otherwise open_time
+    file_name name;
+    name.basedir = fdata->basedir;
     if (fdata->dated_subdirectories) {
-        // if using tx time then directory is named for transmission_time, otherwise open_time
-        const struct tm* directory_time = include_tx_time ? &transmission_time : &open_time;
-        output_dir = make_dated_subdirs(fdata->basedir, directory_time);
-
-        if (output_dir.empty()) {
-            log(LOG_ERR, "Failed to create dated subdirectory\n");
-            return "";
-        }
-    } else {
-        output_dir = fdata->basedir;
-        make_dir(output_dir);
+        char subdir[11];
+        strftime(subdir, sizeof(subdir), "%Y/%m/%d", include_tx_time ? &transmission_time : &open_time);
+        name.subdir = subdir;
     }
-    timer.reset();
 
-    // use a string stream to build the output filepath
     std::stringstream ss;
-    ss << output_dir << '/' << fdata->basename;
+    ss << fdata->basename;
 
     // add transmission start first (if asked)
     if (include_tx_time) {
         char transmission_timestamp[32];
         if (strftime(transmission_timestamp, sizeof(transmission_timestamp), timestamp_format, &transmission_time) == 0) {
             log(LOG_NOTICE, "strftime returned 0\n");
-            return "";
+            return file_name();
         }
 
         ss << transmission_timestamp;
@@ -323,159 +352,115 @@ static std::string build_output_filename(const file_data* fdata, bool include_tx
 
     // finally suffix and return
     ss << fdata->suffix;
-    return ss.str();
+    name.name = ss.str();
+    return name;
 }
 
-/*
- * Open output file (mp3 or raw IQ) for append or initial write.
- * If appending to an audio file, insert discontinuity indictor tones
- * as well as the appropriate amount of silence when in continuous mode.
- */
-static int open_file(file_data* fdata, mix_modes mixmode, int is_audio) {
-    int rename_result = rename_if_exists(fdata->file_path.c_str(), fdata->file_path_tmp.c_str());
-    FileStepTimer timer(STEP_OPEN);
-    if (fdata->append) {
-        // Open without O_APPEND so fseek+fwrite works correctly (e.g. for the lametag).
-        // Try r+ (existing file) first; fall back to w (new file) if it doesn't exist yet.
-        fdata->f = fopen(fdata->file_path_tmp.c_str(), "r+");
-        if (fdata->f == NULL) {
-            fdata->f = fopen(fdata->file_path_tmp.c_str(), "w");
-        } else {
-            fseek(fdata->f, 0, SEEK_END);
+// Writes the tones that mark a gap, and in continuous mode also silence of the same length
+static int write_gap_markers(FILE* f, mix_modes mixmode, bool continuous, time_t gap_sec) {
+    LameTone lt_a(mixmode, 120, 2222);
+    LameTone lt_b(mixmode, 120, 1111);
+    LameTone lt_c(mixmode, 120, 555);
+
+    int r = lt_a.write(f);
+    if (r == 0)
+        r = lt_b.write(f);
+    if (r == 0)
+        r = lt_c.write(f);
+
+    // fill in time delta with silence if continuous output mode
+    if (continuous && gap_sec > 0) {
+        if (gap_sec > 3600) {
+            log(LOG_WARNING, "Too big time difference: %llu sec, limiting to one hour\n", (unsigned long long)gap_sec);
+            gap_sec = 3600;
         }
-    } else {
-        fdata->f = fopen(fdata->file_path_tmp.c_str(), "w");
-    }
-    if (fdata->f == NULL) {
-        return -1;
+        LameTone lt_silence(mixmode, 1000);
+        for (; (r == 0 && gap_sec > 1); --gap_sec)
+            r = lt_silence.write(f);
     }
 
-    struct stat st = {};
-    if (!fdata->append || fstat(fileno(fdata->f), &st) != 0 || st.st_size == 0) {
-        if (!fdata->split_on_transmission) {
-            log(LOG_INFO, "Writing to %s\n", fdata->file_path.c_str());
-        } else {
-            debug_print("Writing to %s\n", fdata->file_path_tmp.c_str());
-        }
-        return 0;
-    }
-    if (rename_result < 0) {
-        log(LOG_INFO, "Writing to %s\n", fdata->file_path.c_str());
-        debug_print("Writing to %s\n", fdata->file_path_tmp.c_str());
-    } else {
-        log(LOG_INFO, "Appending from pos %llu to %s\n", (unsigned long long)st.st_size, fdata->file_path.c_str());
-        debug_print("Appending from pos %llu to %s\n", (unsigned long long)st.st_size, fdata->file_path_tmp.c_str());
-    }
-
-    if (is_audio) {
-        // fill missing space with marker tones
-        LameTone lt_a(mixmode, 120, 2222);
-        LameTone lt_b(mixmode, 120, 1111);
-        LameTone lt_c(mixmode, 120, 555);
-
-        int r = lt_a.write(fdata->f);
-        if (r == 0)
-            r = lt_b.write(fdata->f);
-        if (r == 0)
-            r = lt_c.write(fdata->f);
-
-        // fill in time delta with silence if continuous output mode
-        if (fdata->continuous) {
-            time_t now = time(NULL);
-            if (now > st.st_mtime) {
-                time_t delta = now - st.st_mtime;
-                if (delta > 3600) {
-                    log(LOG_WARNING, "Too big time difference: %llu sec, limiting to one hour\n", (unsigned long long)delta);
-                    delta = 3600;
-                }
-                LameTone lt_silence(mixmode, 1000);
-                for (; (r == 0 && delta > 1); --delta)
-                    r = lt_silence.write(fdata->f);
-            }
-        }
-
-        if (r == 0)
-            r = lt_c.write(fdata->f);
-        if (r == 0)
-            r = lt_b.write(fdata->f);
-        if (r == 0)
-            r = lt_a.write(fdata->f);
-
-        if (r < 0)
-            fseek(fdata->f, st.st_size, SEEK_SET);
-    }
-    return 0;
+    if (r == 0)
+        r = lt_c.write(f);
+    if (r == 0)
+        r = lt_b.write(f);
+    if (r == 0)
+        r = lt_a.write(f);
+    return r;
 }
 
+static void start_post_write_script(const std::string& script, const std::string& path) {
+    FileStepTimer script_timer(STEP_SCRIPT);
+    pid_t pid = fork();
+    if (pid < 0) {
+        log(LOG_ERR, "Cannot fork for post_write_script: %s\n", strerror(errno));
+    } else if (pid == 0) {
+        pid_t pid2 = fork();
+        if (pid2 == 0) {
+            execl("/bin/sh", "sh", script.c_str(), path.c_str(), (char*)NULL);
+            _exit(1);
+        }
+        _exit(0);
+    } else {
+        waitpid(pid, NULL, 0);
+    }
+}
+
+// Closes the file that is open, if there is one. Only the encoder works here: the file writer does the rest.
 static void close_file(output_t* output, bool drop = false) {
     file_data* fdata = (file_data*)(output->data);
-    if (!fdata) {
+    if (!fdata || !fdata->recording) {
         return;
     }
 
-    double duration_sec = delta_sec(&fdata->file_open_time, &fdata->last_write_time);
-    std::unique_ptr<FileStepTimer> timer(new FileStepTimer(STEP_CLOSE));
+    file_close how;
+    how.name = fdata->final_name;
+    how.last_audio = fdata->last_write_time.tv_sec;
 
-    // close all mp3 files for every output that has a lame context
-    if (fdata->type == O_FILE && fdata->f && output->lame) {
+    if (fdata->type == O_FILE && output->lame) {
         int encoded = lame_encode_flush_nogap(output->lame, output->lamebuf, LAMEBUF_SIZE);
-        debug_print("closing file %s flushed %d\n", fdata->file_path.c_str(), encoded);
-
+        debug_print("closing file %s flushed %d\n", how.name.path().c_str(), encoded);
         if (encoded > 0) {
-            size_t written = fwrite((void*)output->lamebuf, 1, (size_t)encoded, fdata->f);
-            if (written == 0 || written < (size_t)encoded)
-                log(LOG_WARNING, "Problem writing %s (%s)\n", fdata->file_path.c_str(), strerror(errno));
+            file_writer_write(fdata->recording, output->lamebuf, (size_t)encoded);
         }
 
-        // write the lametag to the beginning of the file
-        const int lametag_size = lame_get_lametag_frame(output->lame, output->lamebuf, LAMEBUF_SIZE);
-        fseek(fdata->f, 0, SEEK_SET);
-        fwrite(output->lamebuf, 1, lametag_size, fdata->f);
+        // the lametag goes to the beginning of the file
+        const size_t lametag_size = lame_get_lametag_frame(output->lame, output->lamebuf, LAMEBUF_SIZE);
+        if (lametag_size <= (size_t)LAMEBUF_SIZE) {
+            how.tag.assign(output->lamebuf, output->lamebuf + lametag_size);
+        }
 
         // Reset the encoder bitstream so the frame count is correct for the next file
         lame_init_bitstream(output->lame);
     }
 
-    if (fdata->f) {
-        fclose(fdata->f);
-        fdata->f = NULL;
-        timer.reset();
-        if (!drop && fdata->split_on_transmission && fdata->min_rx_seconds > 0.0 && duration_sec < fdata->min_rx_seconds) {
-            drop = true;
-        }
+    const double duration_sec = delta_sec(&fdata->file_open_time, &fdata->last_write_time);
+    how.drop = drop || (fdata->split_on_transmission && fdata->min_rx_seconds > 0.0 && duration_sec < fdata->min_rx_seconds);
 
-        if (drop) {
-            FileStepTimer unlink_timer(STEP_RENAME);
-            if (unlink(fdata->file_path_tmp.c_str()) < 0 && errno != ENOENT) {
-                log(LOG_ERR, "Could not delete %s: %s\n", fdata->file_path_tmp.c_str(), strerror(errno));
-            }
-        } else {
-            rename_if_exists(fdata->file_path_tmp.c_str(), fdata->file_path.c_str());
-            if (fdata->split_on_transmission && !fdata->post_write_script.empty()) {
-                FileStepTimer script_timer(STEP_SCRIPT);
-                pid_t pid = fork();
-                if (pid < 0) {
-                    log(LOG_ERR, "Cannot fork for post_write_script: %s\n", strerror(errno));
-                } else if (pid == 0) {
-                    pid_t pid2 = fork();
-                    if (pid2 == 0) {
-                        execl("/bin/sh", "sh", fdata->post_write_script.c_str(), fdata->file_path.c_str(), (char*)NULL);
-                        _exit(1);
-                    }
-                    _exit(0);
-                } else {
-                    waitpid(pid, NULL, 0);
-                }
+    if (!how.drop && fdata->split_on_transmission) {
+        // Copies: the output can be gone when the file writer gets here
+        const std::string script = fdata->post_write_script;
+#ifdef WITH_RDIO_SCANNER
+        std::shared_ptr<rdio_scanner_data> rdio_scanner;
+        if (fdata->rdio_scanner) {
+            rdio_scanner = std::make_shared<rdio_scanner_data>(*fdata->rdio_scanner);
+        }
+        const timeval open_time = fdata->file_open_time;
+        const int frequency = fdata->open_frequency;
+#endif /* WITH_RDIO_SCANNER */
+        how.done = [=](const std::string& path) {
+            if (!script.empty()) {
+                start_post_write_script(script, path);
             }
 #ifdef WITH_RDIO_SCANNER
-            if (fdata->split_on_transmission && fdata->rdio_scanner) {
-                rdio_scanner_enqueue(fdata->rdio_scanner, fdata->file_path, fdata->file_open_time, fdata->open_frequency);
+            if (rdio_scanner) {
+                rdio_scanner_enqueue(rdio_scanner.get(), path, open_time, frequency);
             }
 #endif /* WITH_RDIO_SCANNER */
-        }
+        };
     }
-    fdata->file_path.clear();
-    fdata->file_path_tmp.clear();
+
+    file_writer_close(fdata->recording, std::move(how));
+    fdata->recording.reset();
 }
 
 /*
@@ -492,7 +477,7 @@ static void close_file(output_t* output, bool drop = false) {
 static bool close_if_necessary(output_t* output, bool reopening) {
     file_data* fdata = (file_data*)(output->data);
 
-    if (!fdata || !fdata->f) {
+    if (!fdata || !fdata->recording) {
         return false;
     }
 
@@ -517,12 +502,12 @@ static bool close_if_necessary(output_t* output, bool reopening) {
                 // AND filenames include transmission start times, AND the caller intends to open a
                 // new file if this one is closed, then perform a first split rename
                 if (first_file && fdata->split_include_transmission_start && reopening) {
-                    const std::string new_filepath = build_output_filename(fdata, true);
-                    if (new_filepath.empty()) {
+                    const file_name new_name = build_output_filename(fdata, true);
+                    if (new_name.name.empty()) {
                         log(LOG_NOTICE, "failed to generate an output filename for a first split rename\n");
                     } else {
-                        debug_print("changing output file name from %s to %s\n", fdata->file_path.c_str(), new_filepath.c_str());
-                        fdata->file_path = new_filepath;
+                        debug_print("changing output file name from %s to %s\n", fdata->final_name.path().c_str(), new_name.path().c_str());
+                        fdata->final_name = new_name;
                     }
                 }
             }
@@ -534,7 +519,7 @@ static bool close_if_necessary(output_t* output, bool reopening) {
                 fdata->freq->split_tx_dropped_count++;
             }
 
-            debug_print("closing file %s, duration %f sec, idle %f sec, span %f sec, drop %d\n", fdata->file_path.c_str(), duration_sec, idle_sec, tx_span_sec, drop);
+            debug_print("closing file %s, duration %f sec, idle %f sec, span %f sec, drop %d\n", fdata->final_name.path().c_str(), duration_sec, idle_sec, tx_span_sec, drop);
             close_file(output, drop);
         }
         return closed_due_to_max_time;
@@ -549,7 +534,7 @@ static bool close_if_necessary(output_t* output, bool reopening) {
     const int current_hour = tmp_tm.tm_hour;
 
     if (start_hour != current_hour) {
-        debug_print("closing file %s after crossing hour boundary\n", fdata->file_path.c_str());
+        debug_print("closing file %s after crossing hour boundary\n", fdata->final_name.path().c_str());
         close_file(output);
     }
     return false;
@@ -561,7 +546,8 @@ static bool close_if_necessary(output_t* output, bool reopening) {
  *
  * If the existing open file is good for continued use, return true.
  * Otherwise, create a file name based on the current timestamp and
- * open that new file.  If that file open succeeded, return true.
+ * give that new file to the file writer to open.  Return true unless there is
+ * no name: a failure to open the file shows later, see take_file_error().
  */
 static bool output_file_ready(channel_t* channel, output_t* output) {
     file_data* fdata = (file_data*)(output->data);
@@ -573,7 +559,7 @@ static bool output_file_ready(channel_t* channel, output_t* output) {
     const bool closed_due_to_max_time = close_if_necessary(output, true);
 
     // if the output file is still open, nothing else to do
-    if (fdata->f) {
+    if (fdata->recording) {
         return true;
     }
 
@@ -613,52 +599,47 @@ static bool output_file_ready(channel_t* channel, output_t* output) {
     // renamed in close_if_necessary when its transmission continues)
     const bool include_tx_time = fdata->split_include_transmission_start && closed_due_to_max_time;
 
-    // build output filename and a tmp version
-    const std::string output_filename = build_output_filename(fdata, include_tx_time);
-    if (output_filename.empty()) {
+    fdata->final_name = build_output_filename(fdata, include_tx_time);
+    if (fdata->final_name.name.empty()) {
         log(LOG_NOTICE, "failed to generate an output filename\n");
         return false;
     }
-    fdata->file_path = output_filename;
-    fdata->file_path_tmp = fdata->file_path + ".tmp";
 
-    // open the (temp) file
-    const int is_audio = output->type == O_RAWFILE ? 0 : 1;
-    if (open_file(fdata, channel->mode, is_audio) < 0) {
-        log(LOG_WARNING, "Cannot open output file %s (%s)\n", fdata->file_path_tmp.c_str(), strerror(errno));
+    if (!fdata->state) {
+        fdata->state = std::make_shared<file_output_state>();
+    }
+    auto recording = std::make_shared<file_recording>();
+    recording->name = fdata->final_name;
+    recording->append = fdata->append;
+    recording->log_name = !fdata->split_on_transmission;
+    recording->open_time = current_time;
+    recording->output = fdata->state;
+    recording->place = output_place(channel, output - channel->outputs);
+    if (output->type == O_FILE) {
+        const mix_modes mixmode = channel->mode;
+        const bool continuous = fdata->continuous;
+        recording->add_markers = [mixmode, continuous](FILE* f, time_t gap_sec) { return write_gap_markers(f, mixmode, continuous, gap_sec); };
+    }
+    file_writer_open(recording);
+    fdata->recording = recording;
+    return true;
+}
+
+// True if the file writer could not open or write a file of this output. Closes what is open.
+static bool take_file_error(output_t* output) {
+    file_data* fdata = (file_data*)(output->data);
+    const int error = fdata->state ? fdata->state->error.exchange(FILE_OK) : FILE_OK;
+    if (error == FILE_OK) {
         return false;
     }
-
+    if (error == FILE_WRITE_FAILED) {
+        fdata->write_failure_count++;
+    }
+    close_file(output);
     return true;
 }
 
 namespace {
-
-const char* output_type_name(output_type type) {
-    switch (type) {
-        case O_ICECAST:
-            return "icecast";
-        case O_FILE:
-            return "file";
-        case O_RAWFILE:
-            return "rawfile";
-        case O_MIXER:
-            return "mixer";
-        case O_UDP_STREAM:
-            return "udp_stream";
-        case O_MIXER_REMOTE:
-            return "mixer_remote";
-#ifdef WITH_PULSEAUDIO
-        case O_PULSE:
-            return "pulse";
-#endif /* WITH_PULSEAUDIO */
-#ifdef WITH_BROADCASTIFY_CALLS
-        case O_BROADCASTIFY_CALLS:
-            return "broadcastify_calls";
-#endif /* WITH_BROADCASTIFY_CALLS */
-    }
-    return "unknown";
-}
 
 thread_local bool pass_has_slow_output;
 
@@ -671,23 +652,8 @@ class OutputTimer {
         if (timer_.held_sec() < SLOW_OUTPUT_SEC) {
             return;
         }
-        slow_output slow = {};
+        slow_output slow = output_place(channel_, output_);
         timer_.read(&slow);
-        slow.device = slow.mixer = -1;
-        for (int i = 0; i < device_count; i++) {
-            if (channel_ >= devices[i].channels && channel_ < devices[i].channels + devices[i].channel_count) {
-                slow.device = i;
-                slow.channel = channel_ - devices[i].channels;
-            }
-        }
-        for (int i = 0; i < mixer_count; i++) {
-            if (channel_ == &mixers[i].channel) {
-                slow.mixer = i;
-            }
-        }
-        slow.output = output_;
-        slow.type = output_type_name(channel_->outputs[output_].type);
-        slow.frequency = channel_->freqlist != NULL ? channel_->freqlist[channel_->freq_idx].frequency : 0;
         channel_->outputs[output_].slow_count++;
         pass_has_slow_output = true;
         slow_output_report(slow);
@@ -782,8 +748,27 @@ void process_outputs(channel_t* channel, int cur_scan_freq, const std::string& t
         } else if (channel->outputs[k].type == O_FILE || channel->outputs[k].type == O_RAWFILE) {
             file_data* fdata = (file_data*)(channel->outputs[k].data);
 
+            if (take_file_error(&channel->outputs[k])) {
+                log(LOG_WARNING, "Output disabled\n");
+                channel->outputs[k].enabled = false;
+                continue;
+            }
+
             if (fdata->continuous == false && channel->axcindicate == NO_SIGNAL && channel->outputs[k].active == false) {
                 close_if_necessary(&channel->outputs[k], false);
+                continue;
+            }
+
+            // Before the encoder, so that a file with a gap is still valid
+            if (!file_writer_accepts(BATCH_SEC)) {
+                fdata->lost_batches++;
+                if (fdata->split_on_transmission) {
+                    // A gap in a transmission would not be visible. The audio after it goes to a new file.
+                    close_file(&channel->outputs[k]);
+                } else {
+                    close_if_necessary(&channel->outputs[k], false);
+                }
+                channel->outputs[k].active = (channel->axcindicate != NO_SIGNAL);
                 continue;
             }
 
@@ -809,24 +794,10 @@ void process_outputs(channel_t* channel, int cur_scan_freq, const std::string& t
                 }
             }
 
-            size_t buflen = 0, written = 0;
             if (channel->outputs[k].type == O_FILE) {
-                FileStepTimer write_timer(STEP_WRITE);
-                buflen = (size_t)mp3_bytes;
-                written = fwrite(lamebuf, 1, buflen, fdata->f);
-            } else if (channel->outputs[k].type == O_RAWFILE) {
-                FileStepTimer write_timer(STEP_WRITE);
-                buflen = 2 * sizeof(float) * WAVE_BATCH;
-                written = fwrite(channel->iq_out, 1, buflen, fdata->f);
-            }
-            if (written < buflen) {
-                if (ferror(fdata->f))
-                    log(LOG_WARNING, "Cannot write to %s (%s), output disabled\n", fdata->file_path.c_str(), strerror(errno));
-                else
-                    log(LOG_WARNING, "Short write on %s, output disabled\n", fdata->file_path.c_str());
-                fdata->write_failure_count++;
-                close_file(&channel->outputs[k]);
-                channel->outputs[k].enabled = false;
+                file_writer_write(fdata->recording, lamebuf, (size_t)mp3_bytes);
+            } else {
+                file_writer_write(fdata->recording, channel->iq_out, 2 * sizeof(float) * WAVE_BATCH);
             }
             channel->outputs[k].active = (channel->axcindicate != NO_SIGNAL);
             gettimeofday(&fdata->last_write_time, NULL);
@@ -1494,6 +1465,43 @@ static void output_file_write_failures(FILE* f) {
     fprintf(f, "\n");
 }
 
+static void output_file_queue(FILE* f) {
+    fprintf(f,
+            "# HELP file_queue_bytes Audio and jobs that wait for the storage, for all file and rawfile outputs.\n"
+            "# TYPE file_queue_bytes gauge\n"
+            "file_queue_bytes\t%zu\n\n",
+            file_writer_queue_bytes());
+    fprintf(f,
+            "# HELP file_storage_slow_count Number of file operations that took 100 ms or longer. The log says which. "
+            "No audio is lost unless file_lost_audio_seconds increases.\n"
+            "# TYPE file_storage_slow_count counter\n"
+            "file_storage_slow_count\t%zu\n\n",
+            file_storage_slow_count.load());
+    fprintf(f,
+            "# HELP file_lost_audio_seconds Audio that this output did not record because the file queue was full.\n"
+            "# TYPE file_lost_audio_seconds counter\n");
+    for (int i = 0; i < device_count; i++) {
+        device_t* dev = devices + i;
+        for (int j = 0; j < dev->channel_count; j++) {
+            channel_t* channel = dev->channels + j;
+            for (int k = 0; k < channel->output_count; k++) {
+                if (channel->outputs[k].type != O_FILE && channel->outputs[k].type != O_RAWFILE)
+                    continue;
+                fprintf(f, "file_lost_audio_seconds{device=\"%d\",channel=\"%d\",output=\"%d\"}\t%.3f\n", i, j, k, ((file_data*)channel->outputs[k].data)->lost_batches * BATCH_SEC);
+            }
+        }
+    }
+    for (int i = 0; i < mixer_count; i++) {
+        channel_t* channel = &mixers[i].channel;
+        for (int k = 0; k < channel->output_count; k++) {
+            if (channel->outputs[k].type != O_FILE && channel->outputs[k].type != O_RAWFILE)
+                continue;
+            fprintf(f, "file_lost_audio_seconds{mixer=\"%d\",output=\"%d\"}\t%.3f\n", i, k, ((file_data*)channel->outputs[k].data)->lost_batches * BATCH_SEC);
+        }
+    }
+    fprintf(f, "\n");
+}
+
 static void output_udp_stream_drops(FILE* f) {
     fprintf(f,
             "# HELP udp_stream_dropped_packet_count Number of packets dropped by udp_stream's bounds "
@@ -1764,6 +1772,7 @@ static void write_stats_file() {
     output_lame_encode_failures(file);
     output_slow_counts(file);
     output_file_write_failures(file);
+    output_file_queue(file);
     output_udp_stream_drops(file);
     output_mixer_remote_send_drops(file);
     output_mixer_remote_recv_health(file);

@@ -125,6 +125,48 @@ tones to the file. The tones show the location of the gap in the recording. If
 `continuous` is also `true`, RTLSDR-Airband then adds silence with the same
 length as the gap. This keeps the time scale of the file correct.
 
+## Slow storage
+
+**Added by this project** (v7.10.0 and later).
+
+A separate thread does all the operations on files. If the storage is slow or
+does not answer, the audio of `file` and `rawfile` outputs waits in memory. The
+other outputs and channels continue without a gap. This is important for a
+network file system.
+
+The global setting `file_queue_size` is the limit for the audio that waits. It
+applies to all the files of the instance together:
+
+```text
+file_queue_size = 16;
+```
+
+The value is in MiB. With 16 MiB, one MP3 file that records continuously can
+wait for approximately two hours. A `rawfile` output fills the same memory in
+two to four minutes. If you start many instances on one computer, each instance
+can use this quantity of memory.
+
+If the queue is full, RTLSDR-Airband does these steps:
+
+1. It writes a line to the log.
+2. It does not record more audio until half of the queue is free. This applies to
+   all `file` and `rawfile` outputs of the instance, also to those on different
+   storage.
+3. It closes each file of an output with `split_on_transmission`. The audio after
+   the gap goes to a new file.
+4. It continues the files of all other outputs after the gap. These files are
+   then shorter than the time that they show.
+
+`post_write_script` and `rdio_scanner` start after the file has its final name.
+If the storage is slow, they also start later.
+
+If you stop the program, it writes the audio that waits. If the storage does not
+answer in 30 seconds, the program stops without this audio. Some files then
+keep the suffix `.tmp`.
+
+To monitor the storage, refer to `file_queue_bytes`, `file_storage_slow_count`
+and `file_lost_audio_seconds` in [[Channel usage statistics]].
+
 ## Local timestamps in file names
 
 By default, the times in the file names are in UTC. To use the local time, set

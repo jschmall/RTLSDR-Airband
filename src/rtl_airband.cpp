@@ -64,6 +64,7 @@
 #include "broadcastify_calls.h"
 #include "control_socket.h"
 #include "device_stats.h"
+#include "file_writer.h"
 #include "fm_demod.h"
 #include "helper_functions.h"
 #include "input-common.h"
@@ -87,6 +88,9 @@ int device_count, mixer_count;
 static int devices_running = 0;
 int tui = 0;  // do not display textual user interface
 int shout_metadata_delay = 3;
+// How long a stop waits for the storage. Less than the 90 s after which systemd kills the process.
+#define FILE_WRITER_STOP_SEC 30.0
+
 volatile int do_exit = 0;
 volatile sig_atomic_t reload_requested = 0;
 bool use_localtime = false;
@@ -992,6 +996,13 @@ int main(int argc, char* argv[]) {
                 error();
             }
         }
+        if (root.exists("file_queue_size")) {
+            file_queue_size = (int)root["file_queue_size"];
+            if (file_queue_size < 1 || file_queue_size > 1024) {
+                cerr << "Configuration error: file_queue_size must be between 1 and 1024 (MiB)\n";
+                error();
+            }
+        }
         if (root.exists("control_socket_path")) {
             control_socket_path = strdup(root["control_socket_path"]);
         }
@@ -1292,6 +1303,8 @@ int main(int argc, char* argv[]) {
         }
     }
 
+    file_writer_start();
+
     // Startup the output threads
     for (int i = 0; i < output_thread_count; i++) {
         pthread_create(&output_threads[i], NULL, &output_thread, &output_params[i]);
@@ -1367,9 +1380,6 @@ int main(int argc, char* argv[]) {
         output_params[i].mp3_signal->send();
         pthread_join(output_threads[i], NULL);
     }
-    slow_output_log_shutdown();
-    stats_writer_shutdown();
-
     for (int i = 0; i < device_count; i++) {
         device_t* dev = devices + i;
         disable_device_outputs(dev);
@@ -1387,6 +1397,12 @@ int main(int argc, char* argv[]) {
             }
         }
     }
+
+    // After the outputs are closed, and before rdio_scanner: the file writer adds the last uploads.
+    log(LOG_INFO, "Closing the files\n");
+    const bool files_finished = file_writer_shutdown(FILE_WRITER_STOP_SEC);
+    slow_output_log_shutdown();
+    stats_writer_shutdown();
 
 #ifdef WITH_RDIO_SCANNER
     log(LOG_INFO, "Closing rdio_scanner upload queue\n");
@@ -1418,6 +1434,12 @@ int main(int argc, char* argv[]) {
         execvp(argv[0], argv);
         // execvp() only returns on failure
         log(LOG_ERR, "Reload failed: execvp(%s): %s - exiting instead\n", argv[0], strerror(errno));
+    }
+
+    if (!files_finished) {
+        // exit() closes the open files, and would wait for the same storage
+        fflush(stdout);
+        _exit(0);
     }
 
     return 0;

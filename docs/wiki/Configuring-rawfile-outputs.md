@@ -109,6 +109,11 @@ The sample rate of the recording is:
   support.
 * 16000 samples (I/Q pairs) each second, if the build includes NFM support.
 
+## Slow storage
+
+If the storage is too slow, the I/Q samples wait in memory. Refer to
+[Slow storage](Configuring-file-outputs#slow-storage).
+
 ## Postprocessing examples
 
 ### csdr

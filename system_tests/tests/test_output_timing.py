@@ -1,5 +1,5 @@
 """
-test_output_timing.py — an output that holds the output thread is named in the log.
+test_output_timing.py — a slow file operation is named in the log, and holds nothing else.
 
 The file output opens a FIFO that has no reader for the first STALL_S seconds. The open waits, as
 it does on a network file system that does not answer.
@@ -83,11 +83,11 @@ def test_slow_file_open_is_logged(
         threading.Thread(target=read_late, args=(fifo,), daemon=True).start()
     log, stats = _run(binary_under_test, test_output_dir, cache_dir, "slow")
 
-    lines = re.findall(r"Output thread held for .*", log)
+    lines = re.findall(r"Storage slow .*", log)
     assert len(lines) == 1, log
     match = re.search(
-        r"held for (\d+) ms \(CPU (\d+) ms\) from \d\d:\d\d:\d\d\.\d{3} \S+ "
-        r"by file output 0 of device 0 channel 0 \(120\.025 MHz\): .*open (\d+) ms",
+        r"slow for (\d+) ms \(CPU (\d+) ms\) from \d\d:\d\d:\d\d\.\d{3} \S+, "
+        r"file output 0 of device 0 channel 0 \(120\.025 MHz\): .*open (\d+) ms",
         lines[0],
     )
     assert match, lines[0]
@@ -95,7 +95,10 @@ def test_slow_file_open_is_logged(
     assert held >= 500
     assert opened >= held - 100
     assert cpu < 100
-    assert 'output_slow_count{device="0",channel="0",output="0"}\t1\n' in stats
+    assert "file_storage_slow_count\t1\n" in stats
+    assert "Output thread held" not in log
+    assert 'output_slow_count{device="0",channel="0",output="0"}\t0\n' in stats
+    assert 'output_overrun_count{device="0"}\t0\n' in stats
 
 
 def test_fast_output_is_not_logged(
@@ -103,4 +106,5 @@ def test_fast_output_is_not_logged(
 ) -> None:
     log, stats = _run(binary_under_test, test_output_dir, cache_dir, "fast")
     assert "Output thread held" not in log
-    assert 'output_slow_count{device="0",channel="0",output="0"}\t0\n' in stats
+    assert "Storage slow" not in log
+    assert "file_storage_slow_count\t0\n" in stats

@@ -25,6 +25,7 @@ identifies an optional setting, and the line shows its default value:
 # control_socket_path = "";     # added by this project
 # stats_http_address = "";      # added by this project
 # stats_http_port = 0;          # added by this project
+# file_queue_size = 16;         # added by this project
 
 devices: ( ... );
 mixers: { ... };    # optional
@@ -81,6 +82,11 @@ These settings are the global defaults for `file` and `rawfile` outputs that use
   these settings, RTLSDR-Airband supplies the statistics file through HTTP. Set
   the two settings together, and also set `stats_filepath`. Refer to
   [Serving stats over HTTP](Channel-usage-statistics#serving-stats-over-http).
+
+* `file_queue_size` (integer, optional, v7.10.0 and later) - The maximum size in
+  MiB of the audio that waits in memory for slow storage, from 1 to 1024. The
+  default is 16. Refer to
+  [Slow storage](Configuring-file-outputs#slow-storage).
 
 RTLSDR-Airband reads the global settings only one time, when it starts. The
 `reload_diff` command (refer to [[Live reconfiguration via control socket]])

@@ -81,6 +81,19 @@ TEST_F(OutputTimingTest, text_for_a_full_pass) {
     EXPECT_EQ(slow_output_text(slow, 0), "Output thread held for 1912 ms (CPU 3 ms) from 03:03:09.128 UTC by all outputs together, no single one was slow");
 }
 
+TEST_F(OutputTimingTest, text_for_slow_storage) {
+    slow.kind = SLOW_STORAGE;
+    EXPECT_EQ(slow_output_text(slow, 0),
+              "Storage slow for 1912 ms (CPU 3 ms) from 03:03:09.128 UTC, file output 1 of device 0 channel 2 (154.265 MHz): "
+              "directory 2 ms, open 1902 ms");
+}
+
+TEST_F(OutputTimingTest, text_for_storage_that_does_not_answer) {
+    slow.kind = SLOW_NO_ANSWER;
+    slow.held_sec = 10.04;
+    EXPECT_EQ(slow_output_text(slow, 0), "Storage does not answer: 10 s without a result for file output 1 of device 0 channel 2 (154.265 MHz)");
+}
+
 TEST_F(OutputTimingTest, one_line_for_each_output_in_ten_seconds) {
     SlowOutputLimit limit;
     slow_output other = slow;

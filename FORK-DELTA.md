@@ -1143,9 +1143,31 @@ slow network storage.
   no line, the cause is not in the outputs.
 - **A separate thread writes the line.** The output thread only adds the event to a queue with a limit of 100, because a
   slow log must not hold it too. There is one line for each output in 10 s, with the number of events left out.
+- Item 66 moved the file operations to a thread of their own, so a slow file step now shows as "Storage slow" and not here.
 - The step `rename` includes the deletion of a dropped recording, and `script` is the start of `post_write_script`.
 - **Tests:** `src/test_output_timing.cpp`, and `system_tests/tests/test_output_timing.py`, where the output opens a FIFO
   that has no reader for some seconds.
+
+**66. File operations have their own thread** (`src/file_writer.{h,cpp}`, new; `src/output.cpp`, `src/rtl_airband.{h,cpp}`,
+`src/output_timing.{h,cpp}`). Slow network storage held the output thread, so all channels lost audio (issue 48). The
+output thread now only encodes, chooses the file names and decides when to split. It adds jobs (open, write, close) to a
+queue, and one thread for the process does them in order.
+- **A job never points to the output.** It holds a `file_recording` with copies of the paths, and `file_close::done` has
+  copies of the script and the rdio-scanner settings. A live removal can free the output while its jobs wait.
+- **Limit:** `file_queue_size` (MiB, default 16) for the process. `file_writer_accepts()` is asked before the encoder
+  runs, so an MP3 file with a gap is still valid. After the queue is full, it refuses until half of it is free. A close
+  is always accepted.
+- **A split recording ends at the gap**, and the audio after it goes to a new file. Hourly and continuous files go on.
+- **Errors** arrive later: the writer sets `file_output_state::error`, and the output thread disables the output at its
+  next batch, as before.
+- **Gap silence with `append` + `continuous`** is measured to the time of the audio, not to the time of the open, and
+  from the last audio if this process closed the same file. A late write gives the file a later time.
+- **Stop:** the outputs are closed first, then the writer finishes for a maximum of 30 s, then the log thread, the
+  statistics file and the rdio-scanner queue. After a timeout, the process ends with `_exit()`, because `exit()` closes
+  the open files and would wait too. The queue state is never freed for the same reason.
+- **Metrics:** `file_queue_bytes`, `file_storage_slow_count`, and `file_lost_audio_seconds` for each output.
+- **Tests:** `src/test_file_writer.cpp`, and `system_tests/tests/test_slow_storage.py`, which delays each file step with
+  an `LD_PRELOAD` library (`system_tests/helpers/slow_storage.c`, Linux only).
 
 ### Demodulation
 

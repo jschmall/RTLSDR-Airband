@@ -51,6 +51,7 @@
 #include <pulse/stream.h>
 #endif /* WITH_PULSEAUDIO */
 
+#include "file_writer.h"
 #include "filters.h"
 #include "icecast_metadata.h"
 #include "input-common.h"  // input_t
@@ -242,10 +243,11 @@ struct file_data {
 #endif /* WITH_RDIO_SCANNER */
     timeval last_write_time;
     int frequency;
-    freq_t* freq;  // channel frequency the file was opened on (scan mode can retune before it closes)
-    std::string file_path;
-    std::string file_path_tmp;
-    FILE* f;
+    freq_t* freq;                               // channel frequency the file was opened on (scan mode can retune before it closes)
+    file_name final_name;                       // of the open file, without the suffix .tmp that it has until it is closed
+    std::shared_ptr<file_recording> recording;  // NULL if no file is open
+    std::shared_ptr<file_output_state> state;   // made when the first file is opened
+    std::atomic<size_t> lost_batches{0};        // audio batches not recorded because the file queue was full
     // number of times fwrite() on this output came up short (disk full, I/O error) -
     // the output is disabled when this happens, so it should stay at 0 or 1 in practice
     size_t write_failure_count;

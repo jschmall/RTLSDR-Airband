@@ -229,6 +229,9 @@ An output overrun occurs when the thread that sends the audio is too slow. A
 part of the audio is then lost. These are the known causes. This project
 corrected all of them:
 
+* A `file` or `rawfile` output on slow storage, in versions before v7.10.0. For
+  example, a network file system did not answer for a short time. Refer to
+  [Slow storage](#slow-storage-for-recordings).
 * An RTL-SDR dongle with a low sample rate (below 2.56 Msps), in versions before
   v7.2.0 or with `buffer_size = 320000`. Each USB transfer contained more than
   one audio batch, so two batches arrived at the same time. Refer to
@@ -243,19 +246,15 @@ corrected all of them:
   `input_overrun_count` to increase for the other inputs. Refer to
   [[Cross-instance mixer input]].
 
-A `file` output on slow storage can also cause overruns, for example on a network
-file system that does not answer for a short time. RTLSDR-Airband waits for the
-storage, and the audio of the other channels is lost during this time.
-
 In v7.9.0 and later, the log shows which output stopped the thread for 100 ms or
 longer. For example:
 
 ```text
-Output thread held for 1912 ms (CPU 3 ms) from 14:03:09.128 PST by file output 1 of device 0 channel 2 (154.265 MHz): directory 2 ms, open 1902 ms
+Output thread held for 1912 ms (CPU 3 ms) from 14:03:09.128 PST by icecast output 1 of device 0 channel 2 (154.265 MHz)
 ```
 
-* If the CPU time is short, the output waited. For a `file` output, the line
-  shows the time of each file operation that was 1 ms or longer.
+* If the CPU time is short, the output waited. In v7.9.x, the line also shows the
+  time of each file operation of a `file` output.
 * If the CPU time is almost the same as the full time, the CPU load is too high.
 * If there are overruns and no such line, the cause is not in the outputs.
 
@@ -265,6 +264,29 @@ For each output, there is a maximum of one line in 10 seconds. The metric
 If there are overruns in an older version, compare `buffer_underrun_count` and
 `process_cpu_seconds_total` (refer to [[Channel usage statistics]]). They show
 if the cause is the CPU load or a slow output.
+
+### Slow storage for recordings
+
+In v7.10.0 and later, slow storage does not stop the output thread. The log
+shows each file operation that took 100 ms or longer:
+
+```text
+Storage slow for 1904 ms (CPU 3 ms) from 14:03:09.128 PST, file output 1 of device 0 channel 2 (154.265 MHz): directory 2 ms, open 1902 ms
+```
+
+For each output, there is a maximum of one line in 10 seconds. No audio is lost
+at this time. These lines show a larger problem:
+
+| Line in the log | Meaning |
+|---|---|
+| `Storage does not answer: 10 s without a result for ...` | A file operation is not completed after 10 seconds. The audio waits in memory. |
+| `Storage too slow: the file queue is full (16 MiB). File outputs lose audio` | The limit is reached. Recordings now lose audio. The other outputs continue. |
+| `Storage answers again: recording continues. ...` | There is space in the queue. The line shows the quantity of lost audio. |
+| `The storage does not answer. Unfinished recordings: ...` | The program stopped before it wrote all the recordings. |
+
+Do a check of the network and the file server. To record through longer
+failures, increase `file_queue_size`. Refer to
+[Slow storage](Configuring-file-outputs#slow-storage).
 
 ### "RTLSDR device with serial number N not found"
 

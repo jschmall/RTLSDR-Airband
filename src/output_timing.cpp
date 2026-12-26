@@ -45,7 +45,11 @@ thread_local double step_sec[FILE_STEP_COUNT];
 
 std::mutex mutex;
 std::condition_variable cond;
-std::deque<slow_output> waiting;
+struct log_event {
+    slow_output slow;
+    std::string text;  // if not empty, this is the line
+};
+std::deque<log_event> waiting;
 bool stop = false;
 std::thread worker;
 
@@ -69,11 +73,16 @@ void worker_main() {
         if (waiting.empty()) {
             return;
         }
-        slow_output const slow = waiting.front();
+        log_event const event = waiting.front();
         waiting.pop_front();
         lock.unlock();
+        const slow_output& slow = event.slow;
         unsigned left_out = 0;
-        if (limit.allow(slow, std::chrono::duration<double>(steady::now().time_since_epoch()).count(), &left_out)) {
+        if (!event.text.empty()) {
+            log(LOG_WARNING, "%s\n", event.text.c_str());
+        } else if (slow.kind == SLOW_NO_ANSWER) {
+            log(LOG_WARNING, "%s\n", slow_output_text(slow, 0).c_str());
+        } else if (limit.allow(slow, std::chrono::duration<double>(steady::now().time_since_epoch()).count(), &left_out)) {
             log(LOG_WARNING, "%s\n", slow_output_text(slow, left_out).c_str());
         }
         lock.lock();
@@ -101,33 +110,47 @@ FileStepTimer::~FileStepTimer() {
     step_sec[step_] += sec_since(start_);
 }
 
-std::string slow_output_text(const slow_output& slow, unsigned left_out) {
-    static const char* const step_names[FILE_STEP_COUNT] = {"directory", "rename", "open", "write", "close", "script"};
-    char text[200];
-
+static std::string start_text(const slow_output& slow) {
     double const start = slow.end.tv_sec + slow.end.tv_usec / 1e6 - slow.held_sec;
     time_t const start_sec = (time_t)floor(start);
     struct tm tm;
     localtime_r(&start_sec, &tm);
-    char clock[32], zone[16];
+    char text[64], clock[32], zone[16];
     strftime(clock, sizeof(clock), "%H:%M:%S", &tm);
     strftime(zone, sizeof(zone), "%Z", &tm);
-    snprintf(text, sizeof(text), "Output thread held for %.0f ms (CPU %.0f ms) from %s.%03d %s by ", slow.held_sec * 1000, slow.cpu_sec * 1000, clock, (int)((start - start_sec) * 1000), zone);
-    std::string line = text;
+    snprintf(text, sizeof(text), "%s.%03d %s", clock, (int)((start - start_sec) * 1000), zone);
+    return text;
+}
 
-    if (slow.output < 0) {
-        return line + "all outputs together, no single one was slow";
-    }
-    line += std::string(slow.type) + " output " + std::to_string(slow.output) + " of ";
+static std::string place_text(const slow_output& slow) {
+    std::string line = std::string(slow.type) + " output " + std::to_string(slow.output) + " of ";
     if (slow.mixer >= 0) {
         line += "mixer " + std::to_string(slow.mixer);
     } else {
         line += "device " + std::to_string(slow.device) + " channel " + std::to_string(slow.channel);
     }
     if (slow.frequency > 0) {
+        char text[32];
         snprintf(text, sizeof(text), " (%.3f MHz)", slow.frequency / 1e6);
         line += text;
     }
+    return line;
+}
+
+std::string slow_output_text(const slow_output& slow, unsigned left_out) {
+    static const char* const step_names[FILE_STEP_COUNT] = {"directory", "rename", "open", "write", "close", "script"};
+    char text[200];
+
+    if (slow.kind == SLOW_NO_ANSWER) {
+        snprintf(text, sizeof(text), "Storage does not answer: %.0f s without a result for ", slow.held_sec);
+        return text + place_text(slow);
+    }
+    snprintf(text, sizeof(text), "%s for %.0f ms (CPU %.0f ms) from ", slow.kind == SLOW_STORAGE ? "Storage slow" : "Output thread held", slow.held_sec * 1000, slow.cpu_sec * 1000);
+    std::string line = text + start_text(slow) + (slow.kind == SLOW_STORAGE ? ", " : " by ");
+    if (slow.output < 0) {
+        return line + "all outputs together, no single one was slow";
+    }
+    line += place_text(slow);
 
     const char* separator = ": ";
     for (int i = 0; i < FILE_STEP_COUNT; i++) {
@@ -161,15 +184,23 @@ bool SlowOutputLimit::allow(const slow_output& slow, double now, unsigned* left_
     return true;
 }
 
-void slow_output_report(const slow_output& slow) {
+static void add_event(const slow_output& slow, const std::string& text) {
     {
         std::lock_guard<std::mutex> lock(mutex);
         if (waiting.size() >= MAX_WAITING) {
             return;
         }
-        waiting.push_back(slow);
+        waiting.push_back(log_event{slow, text});
     }
     cond.notify_one();
+}
+
+void slow_output_report(const slow_output& slow) {
+    add_event(slow, "");
+}
+
+void slow_output_log_text(const std::string& text) {
+    add_event(slow_output(), text);
 }
 
 void slow_output_log_start() {

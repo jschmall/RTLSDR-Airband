@@ -409,3 +409,44 @@ def get_or_generate_scan(
     Q_all = np.concatenate([Q_lead, Q_a, Q_gap, Q_b, Q_tail])
     _write_iq(path, I_all, Q_all)
     return path
+
+
+def get_or_generate_bursts(
+    burst_offset_hz: int,
+    steady_offset_hz: int,
+    burst_s: int,
+    bursts: int,
+    cache_dir: Path,
+) -> Path:
+    """
+    Generate two AM channels: one transmits for burst_s, then is silent for burst_s,
+    *bursts* times. The other transmits all the time. NOISE_PAD_S of noise comes first, but
+    none comes last: the squelch can open for a moment when all signals stop.
+    Returns path to the cached .iq file.
+    """
+    filename = (
+        f"bursts_sr{SAMPLE_RATE}_offA{burst_offset_hz}_offB{steady_offset_hz}"
+        f"_burst{burst_s}_count{bursts}_lead{NOISE_PAD_S}.iq"
+    )
+    path = cache_dir / filename
+    if path.exists():
+        return _register_hit(path)
+
+    def _carrier(offset_hz: int, t: np.ndarray) -> np.ndarray:
+        envelope = 1.0 + 0.8 * np.sin(2 * np.pi * 1000 * t)
+        return 0.5 * envelope * np.exp(2j * np.pi * offset_hz * t)
+
+    rng = np.random.default_rng(seed=_NOISE_SEED)
+    parts = [_noise_arrays(NOISE_PAD_S, rng)]
+    for second in range(2 * burst_s * bursts):
+        t = second + np.arange(SAMPLE_RATE) / SAMPLE_RATE
+        signal = _carrier(steady_offset_hz, t)
+        if second // burst_s % 2 == 0:
+            signal += _carrier(burst_offset_hz, t)
+        parts.append((_quantize(signal.real), _quantize(signal.imag)))
+    _write_iq(
+        path,
+        np.concatenate([p[0] for p in parts]),
+        np.concatenate([p[1] for p in parts]),
+    )
+    return path
