@@ -153,7 +153,9 @@ apk add pulseaudio-dev
 ##### rdio-scanner uploads
 
 **Added by this project.** For
-[[rdio-scanner uploads|Configuring rdio-scanner uploads]], install libcurl:
+[[rdio-scanner uploads|Configuring rdio-scanner uploads]] and
+[[Broadcastify Calls uploads|Configuring Broadcastify Calls uploads]],
+install libcurl:
 
 ```text
 sudo apt-get install libcurl4-openssl-dev
@@ -182,7 +184,7 @@ tag:
 ```text
 git clone https://github.com/jschmall/RTLSDR-Airband.git
 cd RTLSDR-Airband
-git checkout v7.8.0
+git checkout v7.9.0
 ```
 
 The original project is at
@@ -209,13 +211,13 @@ use `export CMAKE_POLICY_VERSION_MINIMUM=3.5` before the build.
 
 CMake looks for all the necessary libraries and SDR drivers. If a mandatory item
 is not installed, CMake shows an error and stops. At the end, CMake shows a
-summary of the configuration. This is the summary for `v7.8.0` with the default
+summary of the configuration. This is the summary for `v7.9.0` with the default
 options:
 
 ```text
 -- RTLSDR-Airband configuration summary:
 
--- - Version string:            v7.8.0
+-- - Version string:            v7.9.0
 -- - Build type:                Release
 -- - Operating system:          Linux
 -- - SDR drivers:
@@ -228,6 +230,7 @@ options:
 --   - NFM support:             OFF
 --   - PulseAudio:              requested: ON, enabled: TRUE
 --   - rdio-scanner upload:     requested: ON, enabled: TRUE
+--   - Broadcastify Calls:      requested: ON, enabled: TRUE
 --   - Profiling:               requested: OFF, enabled: FALSE
 --   - Icecast TLS support:     TRUE
 -- Configuring done
@@ -236,9 +239,10 @@ options:
 
 Look at these lines in the summary:
 
-* `rdio-scanner upload` (**added by this project**). If it shows
-  `enabled: FALSE`, CMake did not find libcurl, and the build has no support for
-  rdio-scanner. Refer to [rdio-scanner uploads](#rdio-scanner-uploads).
+* `rdio-scanner upload` and `Broadcastify Calls` (**added by this project**). If
+  they show `enabled: FALSE`, CMake did not find libcurl, and the build has no
+  support for these uploads. Refer to
+  [rdio-scanner uploads](#rdio-scanner-uploads).
 * The version string comes from `git describe`. If you did not check out a tag,
   it shows a commit hash, or the nearest tag and a number of commits.
 
@@ -292,6 +296,10 @@ This is the full list of options:
 * `-DPULSEAUDIO=OFF` - Disables the PulseAudio support (default: on).
 * `-DRDIO_SCANNER=OFF` (**added by this project**) - Disables
   [[rdio-scanner uploads|Configuring rdio-scanner uploads]] (default: on).
+* `-DBROADCASTIFY_CALLS=OFF` (**added by this project**, v7.9.0 and later) -
+  Disables
+  [[Broadcastify Calls uploads|Configuring Broadcastify Calls uploads]]
+  (default: on).
 * `-DPROFILING=ON` - Enables the support for profiling with Google Perftools
   (default: off). The packages `google-perftools` and `libgoogle-perftools-dev`
   are necessary.
@@ -301,8 +309,9 @@ This is the full list of options:
 **If a library is not installed:** The options `RTLSDR`, `SOAPYSDR`,
 `PULSEAUDIO` and `PROFILING` are strict. If the option is on and CMake does not
 find the library, CMake shows an error and stops. To build without the feature,
-use `-D<OPTION>=OFF`. The option `RDIO_SCANNER` is different. If CMake does not
-find libcurl, it disables the feature and continues. The option `MIRISDR` does
+use `-D<OPTION>=OFF`. The options `RDIO_SCANNER` and `BROADCASTIFY_CALLS` are
+different. If CMake does not find libcurl, it disables these features and
+continues. The option `MIRISDR` does
 not exist in v7.1.0 and later.
 
 After the build, use `rtl_airband -v` to see the features in the binary. Refer
@@ -350,7 +359,8 @@ docker build -t rtlsdr-airband .
 To start the container, refer to [Docker](Running#docker).
 
 This image includes support for RTL-SDR, SoapySDR (with the Airspy driver),
-PulseAudio and NFM. It does not include rdio-scanner uploads.
+PulseAudio and NFM. It does not include uploads to rdio-scanner or
+Broadcastify Calls.
 
 The build uses the `generic` platform. As a result, the image operates on all
 computers with the same architecture, but it can be slower than a `native`

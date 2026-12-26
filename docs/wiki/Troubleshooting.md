@@ -243,7 +243,26 @@ corrected all of them:
   `input_overrun_count` to increase for the other inputs. Refer to
   [[Cross-instance mixer input]].
 
-If there are overruns in a newer version, compare `buffer_underrun_count` and
+A `file` output on slow storage can also cause overruns, for example on a network
+file system that does not answer for a short time. RTLSDR-Airband waits for the
+storage, and the audio of the other channels is lost during this time.
+
+In v7.9.0 and later, the log shows which output stopped the thread for 100 ms or
+longer. For example:
+
+```text
+Output thread held for 1912 ms (CPU 3 ms) from 14:03:09.128 PST by file output 1 of device 0 channel 2 (154.265 MHz): directory 2 ms, open 1902 ms
+```
+
+* If the CPU time is short, the output waited. For a `file` output, the line
+  shows the time of each file operation that was 1 ms or longer.
+* If the CPU time is almost the same as the full time, the CPU load is too high.
+* If there are overruns and no such line, the cause is not in the outputs.
+
+For each output, there is a maximum of one line in 10 seconds. The metric
+`output_slow_count` counts all these events.
+
+If there are overruns in an older version, compare `buffer_underrun_count` and
 `process_cpu_seconds_total` (refer to [[Channel usage statistics]]). They show
 if the cause is the CPU load or a slow output.
 

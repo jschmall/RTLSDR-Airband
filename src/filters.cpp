@@ -2,7 +2,7 @@
  * filters.cpp
  *
  * Copyright (C) 2022-2023 charlie-foxtrot
- * Modified by Jared Schmall, 2026-11-24 to 2026-12-23
+ * Modified by Jared Schmall, 2026-11-24 to 2026-12-24
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -169,4 +169,38 @@ void LowpassFilter::apply(float& r, float& j) {
 
     r = yv[2].real();
     j = yv[2].imag();
+}
+
+HighpassFilter::HighpassFilter(float freq, float sample_freq) : enabled_(true) {
+    if (freq <= 0.0 || freq >= sample_freq / 2.0) {
+        debug_print("Frequency %f Hz is not between 0 and half of %f, disabling highpass filter\n", freq, sample_freq);
+        enabled_ = false;
+        return;
+    }
+
+    double const w = 2.0 * M_PI * freq / sample_freq;
+    for (int i = 0; i < SECTIONS; i++) {
+        // The poles of a Butterworth filter are evenly spaced on a half circle, which gives each section its own Q
+        double const q = 1.0 / (2.0 * cos(M_PI * (2 * i + 1) / (4.0 * SECTIONS)));
+        double const alpha = sin(w) / (2.0 * q);
+        double const a0 = 1.0 + alpha;
+        sections_[i].b0 = (1.0 + cos(w)) / 2.0 / a0;
+        sections_[i].a1 = -2.0 * cos(w) / a0;
+        sections_[i].a2 = (1.0 - alpha) / a0;
+        sections_[i].s1 = sections_[i].s2 = 0.0;
+    }
+}
+
+void HighpassFilter::apply(float& value) {
+    if (!enabled_) {
+        return;
+    }
+    double v = value;
+    for (section& s : sections_) {
+        double const out = s.b0 * v + s.s1;
+        s.s1 = -2.0 * s.b0 * v - s.a1 * out + s.s2;
+        s.s2 = s.b0 * v - s.a2 * out;
+        v = out;
+    }
+    value = (float)v;
 }

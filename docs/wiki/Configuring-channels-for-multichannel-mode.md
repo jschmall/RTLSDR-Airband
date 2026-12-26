@@ -131,3 +131,4 @@ If you do not use scan mode, continue with the outputs:
   * [[PulseAudio|Configuring PulseAudio outputs]]
   * [[Audio file|Configuring file outputs]]
   * [[Raw I/Q file|Configuring rawfile outputs]]
+  * [[Broadcastify Calls uploads|Configuring Broadcastify Calls uploads]]

@@ -187,14 +187,15 @@ shows its features and the librtlsdr library that it uses:
 
 ```text
 $ rtl_airband -v
-RTLSDR-Airband version 7.8.0
-Features: fork control_socket device_status reserve mixer_remote send_tx_tags stats_http json_log post_write_script auto_ppm usb_chunk_sizing auto_ppm_voting tx_tag_idle_text ppm_reference rdio_scanner nfm fm_demod
+RTLSDR-Airband version 7.9.0
+Features: fork control_socket device_status reserve mixer_remote send_tx_tags stats_http json_log post_write_script auto_ppm usb_chunk_sizing auto_ppm_voting tx_tag_idle_text ppm_reference rdio_scanner broadcastify_calls nfm fm_demod
 librtlsdr: /usr/lib/x86_64-linux-gnu/librtlsdr.so.2.0.1 (pkg-config at build: 2.0.1)
 ```
 
 The `Features:` line always starts with `fork`. The features of this project are
-next, and the optional parts of the build are last (`rdio_scanner`, `soapysdr`,
-`pulseaudio`, `nfm`, and `mirisdr` before v7.1.0). A build with NFM support also
+next, and the optional parts of the build are last (`rdio_scanner`,
+`broadcastify_calls`, `soapysdr`, `pulseaudio`, `nfm`, and `mirisdr` before
+v7.1.0). A build with NFM support also
 shows `fm_demod`.
 
 Use this line to identify a build, because the version number is not sufficient.

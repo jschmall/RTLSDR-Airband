@@ -23,14 +23,14 @@ Keep the local delta small and well understood.
 
 ### Fork delta: see [`FORK-DELTA.md`](FORK-DELTA.md)
 
-The full record of every local change (63 numbered items: what changed, why, files, tests, gotchas) lives in
+The full record of every local change (65 numbered items: what changed, why, files, tests, gotchas) lives in
 `FORK-DELTA.md`. It is long, so do not read it whole. Before you change an area below, read that section of the
 file (search it for the item number or a file name you are touching). Items keep their numbers; references like
 "item 42" in code comments, README.md and CHANGELOG.md (including older "CLAUDE.md item N") point there.
 
 | Area | Items |
 |---|---|
-| [File & call-upload outputs (post_write_script, native rdio-scanner uploads)](FORK-DELTA.md#file--call-upload-outputs-post_write_script-native-rdio-scanner-uploads) | 1, 4, 5, 12, 13, 18, 25, 64 |
+| [File & call-upload outputs (post_write_script, native rdio-scanner uploads)](FORK-DELTA.md#file--call-upload-outputs-post_write_script-native-rdio-scanner-uploads) | 1, 4, 5, 12, 13, 18, 25, 62, 64 |
 | [UDP stream output](FORK-DELTA.md#udp-stream-output) | 2, 3, 6, 9, 11 |
 | [Icecast](FORK-DELTA.md#icecast) | 10, 26, 49, 59, 60, 61 |
 | [Observability / metrics](FORK-DELTA.md#observability--metrics) | 8, 19, 22, 23, 24 |
@@ -38,11 +38,11 @@ file (search it for the item number or a file name you are touching). Items keep
 | [SIGHUP config reload](FORK-DELTA.md#sighup-config-reload) | 7 |
 | [Dynamic reload / live reconfiguration (`dynamic_reload`, control socket)](FORK-DELTA.md#dynamic-reload--live-reconfiguration-dynamic_reload-control-socket) | 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41 |
 | [Cross-instance remote mixer input](FORK-DELTA.md#cross-instance-remote-mixer-input) | 42, 43, 44, 45, 46, 47, 48, 50, 63 |
-| [Output thread isolation](FORK-DELTA.md#output-thread-isolation) | 51 |
+| [Output thread isolation](FORK-DELTA.md#output-thread-isolation) | 51, 65 |
 | [Demodulation](FORK-DELTA.md#demodulation) | 52 |
 | [FFT bin selection](FORK-DELTA.md#fft-bin-selection) | 53, 54, 55, 56, 57, 58 |
 
-A new fork change gets the next free number (65; an open branch uses 62) under the matching heading in `FORK-DELTA.md`.
+A new fork change gets the next free number (66) under the matching heading in `FORK-DELTA.md`.
 The 2026 UDP "pacing" investigation is under "Resolved issues" in the same file.
 
 ### Do not import from `yegors`
@@ -142,7 +142,7 @@ file recording, UDP, and PulseAudio.
 
 ## Build Commands
 
-Dependencies: libconfig++, libmp3lame, libshout, libfftw3f, librtlsdr, libsoapysdr, libpulse, libcurl (fork-only, for `RDIO_SCANNER`), plus optional libgoogle-perftools for `-DPROFILING=TRUE` (`install_dependencies` installs it only where apt can resolve it; `scripts/build_all_combos` skips the profiling build when `libprofiler` isn't found). Install via `.github/install_dependencies`.
+Dependencies: libconfig++, libmp3lame, libshout, libfftw3f, librtlsdr, libsoapysdr, libpulse, libcurl (fork-only, for `RDIO_SCANNER` and `BROADCASTIFY_CALLS`), plus optional libgoogle-perftools for `-DPROFILING=TRUE` (`install_dependencies` installs it only where apt can resolve it; `scripts/build_all_combos` skips the profiling build when `libprofiler` isn't found). Install via `.github/install_dependencies`.
 
 ```bash
 # Standard debug build with unit tests
@@ -172,10 +172,11 @@ Key CMake flags (all in `src/CMakeLists.txt`):
 | `SOAPYSDR` | ON | SoapySDR (vendor-neutral) driver |
 | `PULSEAUDIO` | ON | PulseAudio output |
 | `RDIO_SCANNER` | ON | Native rdio-scanner call-upload output (fork-only, needs libcurl) |
+| `BROADCASTIFY_CALLS` | ON | Native Broadcastify Calls output (fork-only, needs libcurl) |
 | `BUILD_UNITTESTS` | OFF | Build Google Test unit tests |
 | `BCM_VC` | OFF | Broadcom VideoCore GPU FFT (RPi v2 only; requires `PLATFORM=rpiv2`, which also turns it on) |
 
-`RTLSDR`, `SOAPYSDR`, `PULSEAUDIO`, and `PROFILING` are hard requirements when ON: if the library is not found, CMake fails at configure time. Pass `-D<FLAG>=OFF` to build without it. The fork-only `RDIO_SCANNER` is the exception: it is still auto-detected, and a build without libcurl silently leaves rdio_scanner out (check the `-v` Features line).
+`RTLSDR`, `SOAPYSDR`, `PULSEAUDIO`, and `PROFILING` are hard requirements when ON: if the library is not found, CMake fails at configure time. Pass `-D<FLAG>=OFF` to build without it. The fork-only `RDIO_SCANNER` and `BROADCASTIFY_CALLS` are the exception: they are auto-detected, and a build without libcurl silently leaves them out (check the `-v` Features line).
 
 The flag names are `NFM` and `PULSEAUDIO`, **not** `WITH_NFM` / `WITH_PULSEAUDIO`. A `-DWITH_NFM=ON`
 typo silently defines an unused cache variable and leaves NFM off. Confirm from the build rather

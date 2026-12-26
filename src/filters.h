@@ -2,6 +2,7 @@
  * filters.h
  *
  * Copyright (C) 2022-2023 charlie-foxtrot
+ * Modified by Jared Schmall, 2026-12-24
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -58,6 +59,27 @@ class LowpassFilter {
 
     std::complex<float> xv[3];
     std::complex<float> yv[3];
+};
+
+// 8th order Butterworth highpass for audio
+class HighpassFilter {
+   public:
+    HighpassFilter(void) : enabled_(false) {}
+    HighpassFilter(float freq, float sample_freq);
+    void apply(float& value);
+    bool enabled(void) const { return enabled_; }
+
+   private:
+    static const int SECTIONS = 4;
+
+    // One 2nd order section. b1 is -2 * b0 and b2 is b0.
+    struct section {
+        double b0, a1, a2;
+        double s1, s2;
+    };
+
+    bool enabled_;
+    section sections_[SECTIONS];
 };
 
 #endif /* _FILTERS_H */

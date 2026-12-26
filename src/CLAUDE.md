@@ -43,7 +43,7 @@ mixers: { mix1: { outputs: ( { type = "icecast"; ... } ); } };
 
 Mixers have **no `inputs` section** — a channel connects to a mixer implicitly via an output `type = "mixer"` + `name` (+ optional `ampfactor`, `balance`), see `mixer_connect_input` (`src/config.cpp`, `src/mixer.cpp`). A mixer block does accept the fork-only `reserve_inputs` (fork-delta item 29 in the root `CLAUDE.md`) and `remote_inputs` (item 42) keys.
 
-Output types: `icecast`, `file`, `rawfile`, `udp_stream`, `mixer`, `mixer_remote` (fork-only), `pulse`.
+Output types: `icecast`, `file`, `rawfile`, `udp_stream`, `mixer`, `mixer_remote` (fork-only), `broadcastify_calls` (fork-only), `pulse`.
 
 libconfig rejects an invalid boolean (`disable = ture;`) at parse time, but a misspelled or
 misplaced *option name* is silently ignored. When a config change appears to have no effect, verify

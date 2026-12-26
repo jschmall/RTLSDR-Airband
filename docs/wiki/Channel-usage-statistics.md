@@ -90,6 +90,7 @@ These counters help you to find *why* a device or an output is too slow.
 | `icecast_metadata_failure_count` | The number of metadata updates that the Icecast server rejected or did not receive. This has no effect on the audio. |
 | `icecast_metadata_superseded_count` | The number of metadata updates that a newer update replaced before RTLSDR-Airband sent them. For example, a transmission stopped before RTLSDR-Airband sent its start tag. |
 | `lame_encode_failure_count` | The number of errors from the MP3 encoder, for all outputs that use MP3 (Icecast or file). |
+| `output_slow_count` | The number of times that this output stopped the output thread for 100 ms or longer (v7.9.0 and later). The log shows the cause. Refer to [Output overruns](Troubleshooting#output-overruns-output_overrun_count-keeps-climbing). |
 | `file_write_failure_count` | The number of failures when RTLSDR-Airband writes to a file, for `file` and `rawfile` outputs. RTLSDR-Airband disables the output immediately after a failure. In correct operation, the value stays `0`. |
 | `udp_stream_dropped_packet_count` | The number of UDP packets that RTLSDR-Airband discarded because they were too large for the buffer. Refer to [[Configuring UDP outputs]]. |
 | `mixer_remote_dropped_packet_count` | The number of packets that a `mixer_remote` output could not send, for example because the receiving instance does not listen. Refer to [[Cross-instance mixer input]]. |
@@ -112,6 +113,7 @@ These counters help you to find *why* a device or an output is too slow.
 |---|---|
 | `process_cpu_seconds_total` | The total CPU time (user and system) of the RTLSDR-Airband process, as is usual for Prometheus. Use `rate()` of this metric to get the CPU load. You can then compare it with the other counters at the same time. |
 | `rdio_scanner_queue_drop_count` / `rdio_scanner_upload_failure_count` | The first is the number of recordings that RTLSDR-Airband discarded because the upload queue was full. The second is the number of uploads that were not successful after all the tries. The two metrics apply to all `rdio_scanner` outputs of the instance. Refer to [[Configuring rdio-scanner uploads]]. Only in builds with the option `RDIO_SCANNER`. |
+| `broadcastify_calls_*_count` | The results of the uploads to Broadcastify Calls (v7.9.0 and later). Refer to [the list of these metrics](Configuring-Broadcastify-Calls-uploads#make-sure-that-the-uploads-are-successful). Only in builds with the option `BROADCASTIFY_CALLS`. |
 
 ### The stats file is written from its own thread
 

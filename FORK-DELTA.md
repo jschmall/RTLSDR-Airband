@@ -94,6 +94,29 @@ when that change was merged. Upstream #580 then added `fdata->freq = &channel->f
 (for its drop counter), also unguarded; it is set to `NULL` for a mixer's channel here, and the
 counter increment checks it. Watch for this on future upstream changes to the function.
 
+**62. Native Broadcastify Calls uploads** (`src/broadcastify_calls.cpp`, new). The output type `broadcastify_calls`
+sends each transmission to Broadcastify Calls. The user guide is [`docs/wiki/Configuring-Broadcastify-Calls-uploads.md`](docs/wiki/Configuring-Broadcastify-Calls-uploads.md).
+- **It is not an option of `file`.** Broadcastify specifies mono MP3 at 22,050 Hz with a constant bit rate, and `file` writes
+  8,000 Hz with a variable bit rate. A separate encoder keeps all other outputs as they are (owner decision).
+- **The encoder exists only during a call.** Each call starts a new one, so no audio goes from one call to the next.
+  `output_t::lame` stays `NULL` and `has_mp3_output` stays `false` for this output.
+- **This output has its own highpass filter** (`HighpassFilter`, `src/filters.cpp`). LAME can only remove full bands of its
+  filter bank. At 22,050 Hz, a band is 344 Hz wide, so LAME ignored each `highpass` below about 240 Hz, and also the default of
+  100 Hz. It wrote a warning to the log for each call. The other MP3 outputs use 8,000 Hz and do not have this problem.
+- **Two threads.** One registers calls (`POST`), the other sends audio (`PUT`). Broadcastify refuses a call 15 s after its end,
+  so a slow `PUT` must not delay the next `POST`. The queues have a limit of 100 calls and 32 MB each.
+- **The threads start in `init_output()`, not in `main()`.** A channel that `reload_diff` adds can then be the first one with this
+  output. `rdio_scanner` starts its thread in `main()` instead (item 64).
+- **The monotonic clock ends a call, and the wall clock gives its time.** A clock step does not hold or divide a call.
+- **The start time of a call is the end minus the length of the audio.** The silence in a merged call is not in the audio.
+  Broadcastify calculates the end as start plus length, and uses it for the 15 s limit.
+- **Two calls of one output cannot have the same start second.** Broadcastify identifies a call by slot and start second,
+  and would refuse the second one as a duplicate. The later call gets the next second.
+- **A refused system or slot stops until the settings change.** The key of this list is the system ID with the API key, so a
+  corrected key operates after `reload_diff`, without a restart.
+- Tests: `src/test_broadcastify_calls.cpp` and `system_tests/tests/test_broadcastify_calls.py`, with a local server in place of
+  Broadcastify. Build with `-DBROADCASTIFY_CALLS=OFF` after a change to this code, because the usual builds do not do it.
+
 **64. The upload worker also starts when a control socket is configured** (`src/rtl_airband.cpp`,
 `src/rdio_scanner.cpp`). `main()` started the worker only if an output used `rdio_scanner` at
 startup. If `reload_diff` added the first one later, its files were queued and never uploaded, and
@@ -1109,6 +1132,20 @@ the freeze doesn't touch.
   passes.
 - The freeze still blocks anything else that writes to local disk. On prod that is only the stats
   thread and logging. The output threads write recordings to NFS and the network.
+
+**65. The log names an output that holds the output thread** (`src/output_timing.{h,cpp}`, `src/output.cpp`).
+An output overrun shows that the output thread was late, but not why. If one output holds the thread for 100 ms or
+longer, the log now gets one line with the output, the time, the CPU time and the time of each file step. The metric
+`output_slow_count` counts these events for each output. Issue 48 has the reason: overruns that are probably caused by
+slow network storage.
+- **CPU time** separates an output that waits from one that calculates.
+- **If no single output was slow**, but the pass over all outputs was, the line tells that. If there is an overrun and
+  no line, the cause is not in the outputs.
+- **A separate thread writes the line.** The output thread only adds the event to a queue with a limit of 100, because a
+  slow log must not hold it too. There is one line for each output in 10 s, with the number of events left out.
+- The step `rename` includes the deletion of a dropped recording, and `script` is the start of `post_write_script`.
+- **Tests:** `src/test_output_timing.cpp`, and `system_tests/tests/test_output_timing.py`, where the output opens a FIFO
+  that has no reader for some seconds.
 
 ### Demodulation
 

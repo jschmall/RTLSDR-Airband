@@ -2,7 +2,7 @@
  * test_output.cpp
  *
  * Copyright (C) 2023 charlie-foxtrot
- * Modified by Jared Schmall, 2026-07-30 to 2026-12-23
+ * Modified by Jared Schmall, 2026-07-30 to 2026-12-24
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -540,6 +540,9 @@ TEST_F(HelperFunctionsTest, describe_library_covers_shared_and_static_links) {
 TEST_F(HelperFunctionsTest, fork_features_names_the_fork_and_its_capabilities) {
     std::string const features = " " + fork_features() + " ";
     EXPECT_EQ(fork_features().rfind("fork ", 0), 0u);
+#ifdef WITH_BROADCASTIFY_CALLS
+    EXPECT_NE(features.find(" broadcastify_calls "), std::string::npos);
+#endif /* WITH_BROADCASTIFY_CALLS */
     for (const char* name : {"control_socket", "device_status", "reserve", "mixer_remote", "send_tx_tags", "stats_http", "json_log", "post_write_script", "auto_ppm", "usb_chunk_sizing",
                              "auto_ppm_voting", "tx_tag_idle_text", "ppm_reference"}) {
         EXPECT_NE(features.find(std::string(" ") + name + " "), std::string::npos) << name;

@@ -3,7 +3,7 @@
  * Template for cmake-generated config.h
  *
  * Copyright (c) 2015-2021 Tomasz Lemiech <szpajder@gmail.com>
- * Modified by Jared Schmall, 2026-07-23 to 2026-12-23
+ * Modified by Jared Schmall, 2026-07-23 to 2026-12-24
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -27,6 +27,7 @@
 #cmakedefine WITH_PROFILING
 #cmakedefine WITH_PULSEAUDIO
 #cmakedefine WITH_RDIO_SCANNER
+#cmakedefine WITH_BROADCASTIFY_CALLS
 #cmakedefine NFM
 #cmakedefine WITH_BCM_VC
 #cmakedefine LIBSHOUT_HAS_TLS

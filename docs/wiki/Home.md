@@ -1,6 +1,6 @@
 # Overview
 
-This manual describes RTLSDR-Airband v7.8.0.
+This manual describes RTLSDR-Airband v7.9.0.
 
 RTLSDR-Airband receives analog radio voice channels and makes audio streams from
 them. It sends each stream to one or more outputs, for example to an internet
@@ -44,6 +44,8 @@ identifies the pages and settings that the original project does not have.
   different instance on the same computer.
 * [[rdio-scanner uploads|Configuring rdio-scanner uploads]]: send recorded
   transmissions directly to an rdio-scanner server.
+* [[Broadcastify Calls uploads|Configuring Broadcastify Calls uploads]]:
+  send each transmission directly to Broadcastify Calls.
 * [[Icecast tx tags|Icecast metadata updates for multichannel mode and mixers]]
   (`send_tx_tags`): show the label of the active channel on the Icecast streams
   of mixers and of channels in multichannel mode.
