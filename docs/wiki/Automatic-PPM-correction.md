@@ -179,6 +179,16 @@ If the [[control socket|Live reconfiguration via control socket]] is enabled:
 
 ## Watching it work
 
+If a device has an `auto_ppm` setting, RTLSDR-Airband writes one of these lines
+to the log at the start:
+
+* `auto_ppm: on for 1 of 2 devices` - The number of devices that have
+  `auto_ppm = true`, and the number of all devices.
+* `auto_ppm: off (reload_diff can turn it on)` - Each `auto_ppm` setting is
+  `false`. RTLSDR-Airband does not change the correction.
+
+Version 7.10.0 and earlier versions write `auto_ppm: started` in the two cases.
+
 The `status` command of the control socket shows an `auto_ppm` object for each
 device (`null` if you did not configure it). Its fields include `residual_ppm`,
 `contributing`, `rejected`, `adjustments`, `clamped`, `converged`, `settled`,
