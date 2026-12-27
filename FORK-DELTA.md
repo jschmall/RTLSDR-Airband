@@ -927,7 +927,7 @@ carrier offsets and item 35's live correction. Device keys: `auto_ppm` (bool), `
   joined in `main()` before devices stop. It also runs when the key is `false` on every device, so
   that `reload_diff` can turn it on. The start line in the log therefore gives the state
   (`auto_ppm: on for 1 of 2 devices`, or `auto_ppm: off (reload_diff can turn it on)`). It was
-  `auto_ppm: started` in both cases through v7.10.0. rtl-airband-panel finds problems in log lines
+  `auto_ppm: started` in both cases through v7.9.0. rtl-airband-panel finds problems in log lines
   by keyword, so keep words like "disabled" out of this line. New process-wide `input_control_mutex()` (recursive,
   function-local static, so hand-built test `input_t`s need no setup) serializes every live driver
   control call: the `input_set_*` wrappers, `get_settings` callers, and `device_apply_sample_rate()`
