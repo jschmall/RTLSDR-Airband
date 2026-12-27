@@ -387,7 +387,7 @@ rather than just knowing that it is.
 | Metric | Meaning |
 |---|---|
 | `output_overrun_count` | Demod (or mixer) thread produced a new batch before the output thread drained the previous one. |
-| `output_slow_count` | An output held the output thread for 100 ms or longer. The log names the output and the slow step. |
+| `output_slow_count` | An output held the output thread for 100 ms or longer. The log names the output. Slow storage does not count here: file operations have their own thread. |
 | `input_overrun_count` | A device fed a mixer input before the mixer thread consumed the prior contents. |
 
 **Per-output** (labels: `device`+`channel`+`output`, or `mixer`+`output`):
@@ -399,6 +399,7 @@ rather than just knowing that it is.
 | `icecast_metadata_failure_count` | A metadata update the Icecast server didn't accept, or that never reached it. Audio is unaffected. |
 | `icecast_metadata_superseded_count` | A metadata update replaced by a newer one before it was sent, e.g. a transmission that ended while its start tag was still queued. |
 | `lame_encode_failure_count` | `lame_encode_buffer_ieee_float()` returned an error, for any output that encodes mp3 (icecast, file). |
+| `file_lost_audio_seconds` | Audio that this file or rawfile output did not record because the file queue was full. Slow storage no longer holds the output thread: the audio waits in memory, up to `file_queue_size` MiB (default 16) for the process. |
 | `file_write_failure_count` | Short/failed `fwrite()` on a file or rawfile output; the output is disabled immediately after, so this should stay at 0 on a healthy instance. |
 | `udp_stream_dropped_packet_count` | A `udp_stream` packet was dropped by a bounds check (length/buffer-size mismatch) instead of overrunning a buffer. |
 | `mixer_remote_dropped_packet_count` | A `mixer_remote` output's send failed — a bounds check, or the `sendto()` itself (e.g. the receiving instance isn't listening yet). |
@@ -415,6 +416,8 @@ rather than just knowing that it is.
 | Metric | Meaning |
 |---|---|
 | `device_ppm_correction` / `device_auto_ppm_residual_ppm` / `device_auto_ppm_adjustment_count` | Per device (label `device`), only for devices with `auto_ppm` configured: the correction currently applied, the further correction auto_ppm estimates is still needed, and how many times it has adjusted. See [Automatic PPM Correction](#automatic-ppm-correction). |
+| `file_queue_bytes` | Audio that waits for the storage, for all file and rawfile outputs. |
+| `file_storage_slow_count` | File operations that took 100 ms or longer. The log names the output and the slow step. |
 | `process_cpu_seconds_total` | Cumulative user+system CPU time for this process (standard Prometheus convention — `rate()` this in Grafana to get CPU utilization, correlatable against the buffer/output counters above). |
 | `rdio_scanner_queue_drop_count` / `rdio_scanner_upload_failure_count` | Completed transmissions dropped because the shared upload queue was full, and uploads that failed after exhausting retries. Shared by every `rdio_scanner`-configured output (one upload queue/worker thread process-wide). Requires the `RDIO_SCANNER` build option. |
 | `broadcastify_calls_*_count` | Results of the uploads to Broadcastify Calls. See [the list](docs/wiki/Configuring-Broadcastify-Calls-uploads.md#make-sure-that-the-uploads-are-successful). |

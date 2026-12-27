@@ -1,7 +1,7 @@
 /*
  * output_timing.h
  *
- * Finds the output that holds the output thread. A thread that is held for longer than one audio
+ * Finds the output that holds the output thread, and the file operation that holds the file writer. A thread that is held for longer than one audio
  * batch (125 ms) loses audio, which only shows as an output overrun.
  *
  * Copyright (C) 2026 Jared Schmall
@@ -35,10 +35,17 @@
 
 enum file_step { STEP_DIRECTORY, STEP_RENAME, STEP_OPEN, STEP_WRITE, STEP_CLOSE, STEP_SCRIPT, FILE_STEP_COUNT };
 
+enum slow_kind {
+    SLOW_OUTPUT_THREAD,  // an output held the output thread
+    SLOW_STORAGE,        // a file operation held the file writer, see file_writer.h
+    SLOW_NO_ANSWER       // a file operation still holds the file writer
+};
+
 struct slow_output {
+    slow_kind kind;
     struct timeval end;  // wall clock
     double held_sec;
-    double cpu_sec;  // of this thread. Much less than held_sec: the thread waited.
+    double cpu_sec;  // of the thread. Much less than held_sec: the thread waited.
     double step_sec[FILE_STEP_COUNT];
 
     // What held the thread. output is -1 if it was no single output but the full pass.
@@ -96,6 +103,8 @@ class SlowOutputLimit {
 // Gives the event to a thread that writes the log, and returns at once: a slow log must not hold
 // the output thread too. Drops the event if too many wait.
 void slow_output_report(const slow_output& slow);
+// The same for a line of text, without a newline. There is no limit for each output.
+void slow_output_log_text(const std::string& text);
 
 void slow_output_log_start();
 // Writes what waits, then stops the thread
