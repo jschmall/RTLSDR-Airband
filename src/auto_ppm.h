@@ -157,7 +157,8 @@ bool auto_ppm_metrics(device_t* dev, AutoPpmMetrics* out);
 
 double auto_ppm_now();  // the monotonic clock auto_ppm_tick() and auto_ppm_status_json() expect
 
-// Starts the evaluation thread if any device has auto_ppm configured.
+// Starts the evaluation thread if any device has an auto_ppm key, true or false, and logs how
+// many devices have it on.
 void auto_ppm_start();
 void auto_ppm_shutdown();
 

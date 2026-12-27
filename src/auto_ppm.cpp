@@ -488,15 +488,22 @@ void worker_main() {
 
 void auto_ppm_start() {
     bool any = false;
+    int active = 0;
     for (int i = 0; i < device_count; i++) {
         any = any || devices[i].auto_ppm != NULL;
+        active += auto_ppm_active(devices + i) ? 1 : 0;
     }
     if (!any || worker.joinable()) {
         return;
     }
     worker_stop = false;
     worker = thread(worker_main);
-    log(LOG_INFO, "auto_ppm: started\n");
+    // The thread also runs when every device is off, so that reload_diff can turn one on.
+    if (active == 0) {
+        log(LOG_INFO, "auto_ppm: off (reload_diff can turn it on)\n");
+    } else {
+        log(LOG_INFO, "auto_ppm: on for %d of %d devices\n", active, device_count);
+    }
 }
 
 void auto_ppm_shutdown() {

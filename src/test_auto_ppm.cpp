@@ -748,6 +748,37 @@ TEST_F(AutoPpmTickTest, disabled_device_is_left_alone) {
     EXPECT_EQ(fake_set_count, 0);
 }
 
+TEST_F(AutoPpmTickTest, start_message_says_where_auto_ppm_is_on) {
+    device_t two[2]{};
+    auto_ppm_device other;
+    two[0].auto_ppm = ap;
+    two[1].auto_ppm = &other;
+    device_t* const old_devices = devices;
+    int const old_device_count = device_count;
+    devices = two;
+    device_count = 2;
+    // Not due, so the thread never evaluates these bare devices.
+    ap->next_eval = other.next_eval = auto_ppm_now() + 1000.0;
+    auto start_log = [&]() {
+        testing::internal::CaptureStderr();
+        auto_ppm_start();
+        auto_ppm_shutdown();
+        return testing::internal::GetCapturedStderr();
+    };
+
+    ap->enabled = true;
+    EXPECT_EQ(start_log(), "auto_ppm: on for 1 of 2 devices\n");
+
+    ap->enabled = false;
+    EXPECT_EQ(start_log(), "auto_ppm: off (reload_diff can turn it on)\n") << "the setting is present, but false";
+
+    two[0].auto_ppm = two[1].auto_ppm = NULL;
+    EXPECT_EQ(start_log(), "") << "no device has the setting";
+
+    devices = old_devices;
+    device_count = old_device_count;
+}
+
 TEST_F(AutoPpmTickTest, removed_and_disabled_channels_do_not_vote) {
     channels[0].removed = true;
     channels[1].enabled = false;
