@@ -19,7 +19,9 @@
 
 #include <dirent.h>
 
+#include "live_reconfig.h"
 #include "logging.h"
+#include "rtl_airband.h"
 
 #include "test_base_class.h"
 
@@ -71,6 +73,26 @@ string make_temp_dir(void) {
     return string(temp_path_template);
 }
 
+// All tests share one process, so global state that a test leaves behind changes the result of
+// whichever test runs next. Which test that is depends on --gtest_filter, --gtest_shuffle and
+// GTEST_TOTAL_SHARDS.
+static void reset_global_state(void) {
+    // Tests point these at their own local variables.
+    devices = NULL;
+    device_count = 0;
+    mixers = NULL;
+    mixer_count = 0;
+
+    // While this is true, mixer_connect_input() refuses to grow a mixer.
+    mixer_capacity_finalized = false;
+
+    // Free everything that channel_teardown_for_removal() queued.
+    const double production_grace_period_sec = 30.0;
+    reclaim_grace_period_sec = 0.0;
+    reclaim_pending_channel_frees();
+    reclaim_grace_period_sec = production_grace_period_sec;
+}
+
 void TestBaseClass::SetUp(void) {
     ::testing::Test::SetUp();
 
@@ -86,6 +108,7 @@ void TestBaseClass::SetUp(void) {
 
 void TestBaseClass::TearDown(void) {
     ::testing::Test::TearDown();
+    reset_global_state();
     close_debug();
     delete_directory(temp_dir);
 }
@@ -135,4 +158,41 @@ TEST(TestHelpers, delete_directory) {
 
     // root temp dir should no longer exist
     ASSERT_NE(stat(temp_dir.c_str(), &info), 0);
+}
+
+class IsolationProbe : public TestBaseClass {
+   public:
+    using TestBaseClass::SetUp;
+    using TestBaseClass::TearDown;
+    void TestBody(void) override {}
+};
+
+TEST(TestHelpers, teardown_resets_global_state) {
+    IsolationProbe probe;
+    probe.SetUp();
+
+    device_t device = {};
+    devices = &device;
+    device_count = 1;
+    mixer_t mixer = {};
+    mixers = &mixer;
+    mixer_count = 1;
+    mixer_finalize_capacity();
+    ASSERT_TRUE(mixer_capacity_finalized);
+
+    channel_t channel = {};
+    channel.config_signature = strdup("test-signature");
+    reclaim_grace_period_sec = 3600.0;
+    channel_teardown_for_removal(&channel);
+    ASSERT_EQ(pending_channel_free_backlog(), 1u);
+
+    probe.TearDown();
+
+    EXPECT_EQ(devices, nullptr);
+    EXPECT_EQ(device_count, 0);
+    EXPECT_EQ(mixers, nullptr);
+    EXPECT_EQ(mixer_count, 0);
+    EXPECT_FALSE(mixer_capacity_finalized);
+    EXPECT_EQ(pending_channel_free_backlog(), 0u);
+    EXPECT_DOUBLE_EQ(reclaim_grace_period_sec, 30.0);
 }

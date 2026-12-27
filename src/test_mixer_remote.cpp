@@ -273,6 +273,7 @@ class MixerRemoteDispatchTest : public MixerRemoteRecvTest {
         mixer.input_capacity = 0;
         mixer.reserve_inputs = 0;
         slot = mixer_connect_input(&mixer, 1.0f, 0.0f);
+        ASSERT_GE(slot, 0);
         listener = mixer_remote_get_or_create_listener("/tmp/dispatch.sock");
         mixer_remote_register_route(listener, /*stream_id=*/7, &mixer, slot);
     }

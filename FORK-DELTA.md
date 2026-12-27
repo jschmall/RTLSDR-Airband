@@ -389,6 +389,16 @@ usage found the real worst case is `LameTone`'s 1-second silence marker, and per
 optstring in `rtl_airband.cpp` was a manually-sized `char[16]` grown with `strcat()` per
 conditional build flag, replaced with `std::string` to remove the silent-overflow risk.
 
+**67. The unit tests do not depend on their order** (`src/test_base_class.cpp`, tests only). All unit tests share one
+process, and some tests left global state for the next one. A full run passed, but a split run failed or crashed
+(issue 42).
+- **Causes:** `mixer_capacity_finalized` stayed `true`, so `mixer_connect_input()` correctly refused to grow the mixer of
+  a later test. Removed channels also stayed in the queue of `reclaim_pending_channel_frees()`.
+- **Fix:** `TestBaseClass::TearDown()` resets this state, and the `devices` and `mixers` pointers. Use `TestBaseClass`
+  for a new test that changes global state. If the state is not in `reset_global_state()`, add it there.
+- **Check:** `unittests --gtest_shuffle` runs the tests in a random order.
+- **Test:** `TestHelpers.teardown_resets_global_state`.
+
 ### SIGHUP config reload
 
 **7. SIGHUP reload via re-exec** (`src/rtl_airband.cpp`) — SIGHUP previously mapped to the same

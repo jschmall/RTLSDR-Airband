@@ -34,7 +34,7 @@ file (search it for the item number or a file name you are touching). Items keep
 | [UDP stream output](FORK-DELTA.md#udp-stream-output) | 2, 3, 6, 9, 11 |
 | [Icecast](FORK-DELTA.md#icecast) | 10, 26, 49, 59, 60, 61 |
 | [Observability / metrics](FORK-DELTA.md#observability--metrics) | 8, 19, 22, 23, 24 |
-| [Correctness / reliability fixes](FORK-DELTA.md#correctness--reliability-fixes) | 14, 15, 16, 17, 20, 21 |
+| [Correctness / reliability fixes](FORK-DELTA.md#correctness--reliability-fixes) | 14, 15, 16, 17, 20, 21, 67 |
 | [SIGHUP config reload](FORK-DELTA.md#sighup-config-reload) | 7 |
 | [Dynamic reload / live reconfiguration (`dynamic_reload`, control socket)](FORK-DELTA.md#dynamic-reload--live-reconfiguration-dynamic_reload-control-socket) | 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41 |
 | [Cross-instance remote mixer input](FORK-DELTA.md#cross-instance-remote-mixer-input) | 42, 43, 44, 45, 46, 47, 48, 50, 63 |
@@ -42,7 +42,7 @@ file (search it for the item number or a file name you are touching). Items keep
 | [Demodulation](FORK-DELTA.md#demodulation) | 52 |
 | [FFT bin selection](FORK-DELTA.md#fft-bin-selection) | 53, 54, 55, 56, 57, 58 |
 
-A new fork change gets the next free number (67) under the matching heading in `FORK-DELTA.md`.
+A new fork change gets the next free number (68) under the matching heading in `FORK-DELTA.md`.
 The 2026 UDP "pacing" investigation is under "Resolved issues" in the same file.
 
 ### Do not import from `yegors`
