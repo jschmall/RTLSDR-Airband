@@ -187,7 +187,7 @@ to the log at the start:
 * `auto_ppm: off (reload_diff can turn it on)` - Each `auto_ppm` setting is
   `false`. RTLSDR-Airband does not change the correction.
 
-Version 7.10.0 and earlier versions write `auto_ppm: started` in the two cases.
+Version 7.9.0 and earlier versions write `auto_ppm: started` in the two cases.
 
 The `status` command of the control socket shows an `auto_ppm` object for each
 device (`null` if you did not configure it). Its fields include `residual_ppm`,
